@@ -37,10 +37,10 @@ export class CreatePhishingCampaignDto {
 
   @ApiProperty({
     default: 'password-reset',
-    enum: ['password-reset', 'it-helpdesk', 'ceo-urgent', 'mfa-verify', 'custom'],
+    enum: ['password-reset', 'it-helpdesk', 'ceo-urgent', 'mfa-verify', 'invoice-payment', 'shared-document', 'delivery-notification', 'hr-policy-update', 'security-alert', 'calendar-invite', 'custom'],
   })
   @IsOptional()
-  @IsIn(['password-reset', 'it-helpdesk', 'ceo-urgent', 'mfa-verify', 'custom'])
+  @IsIn(['password-reset', 'it-helpdesk', 'ceo-urgent', 'mfa-verify', 'invoice-payment', 'shared-document', 'delivery-notification', 'hr-policy-update', 'security-alert', 'calendar-invite', 'custom'])
   templatePreset?: string;
 
   @ApiProperty({ required: false })
@@ -60,10 +60,10 @@ export class CreatePhishingCampaignDto {
 
   @ApiProperty({
     default: 'generic-login',
-    enum: ['generic-login', 'o365-login', 'google-login'],
+    enum: ['generic-login', 'o365-login', 'google-login', 'outlook-web', 'dropbox-login', 'docusign-login', 'custom'],
   })
   @IsOptional()
-  @IsIn(['generic-login', 'o365-login', 'google-login'])
+  @IsIn(['generic-login', 'o365-login', 'google-login', 'outlook-web', 'dropbox-login', 'docusign-login', 'custom'])
   landingPreset?: string;
 
   @ApiProperty({ default: 60, description: 'Campaign duration in minutes' })

@@ -2574,7 +2574,6 @@
       "agentTool": true,
       "configSchema": {
         "type": "object",
-        "additionalProperties": false,
         "properties": {
           "smtpHost": {
             "type": "string",
@@ -2601,65 +2600,35 @@
               "security-test@company.com"
             ]
           },
-          "templatePreset": {
-            "type": "string",
-            "title": "Email Template Preset",
-            "default": "password-reset",
-            "enum": [
-              "password-reset",
-              "it-helpdesk",
-              "ceo-urgent",
-              "mfa-verify"
-            ]
-          },
-          "customTemplateSubject": {
-            "type": "string",
-            "title": "Custom Email Subject"
-          },
-          "customTemplateHTML": {
-            "type": "string",
-            "title": "Custom Email HTML"
-          },
-          "landingPreset": {
-            "type": "string",
-            "title": "Landing Page Preset",
-            "default": "generic-login",
-            "enum": [
-              "generic-login",
-              "o365-login",
-              "google-login"
-            ]
-          },
-          "captureCredentials": {
-            "type": "boolean",
-            "title": "Capture Credentials",
-            "default": true
-          },
-          "capturePasswords": {
-            "type": "boolean",
-            "title": "Capture Passwords",
-            "default": false
-          },
-          "redirectURL": {
-            "type": "string",
-            "title": "Redirect URL",
+          "smtpPort": {
+            "type": "integer",
+            "title": "SMTP Port",
+            "description": "SMTP port number (587 for TLS, 465 for SSL)",
+            "default": 587,
             "examples": [
-              "https://company.com/security-awareness"
+              587,
+              465
             ]
           },
-          "campaignDurationMinutes": {
-            "type": "integer",
-            "title": "Campaign Duration (minutes)",
-            "default": 60,
-            "minimum": 5,
-            "maximum": 1440
+          "phishHost": {
+            "type": "string",
+            "title": "Phishing Server Host",
+            "description": "Public IP or domain for phishing links in emails",
+            "examples": [
+              "54.163.12.107",
+              "phish.company.com"
+            ]
           },
-          "pollIntervalSeconds": {
+          "phishPort": {
             "type": "integer",
-            "title": "Poll Interval (seconds)",
-            "default": 30,
-            "minimum": 10,
-            "maximum": 300
+            "title": "Phishing Server Port",
+            "description": "Port for the phishing landing page server",
+            "default": 8080,
+            "examples": [
+              8080,
+              80,
+              443
+            ]
           }
         }
       },

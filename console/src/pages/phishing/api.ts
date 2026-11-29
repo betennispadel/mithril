@@ -136,3 +136,22 @@ export async function updatePhishingTemplate(
 export async function deletePhishingTemplate(id: string): Promise<void> {
   return axiosInstance.delete(`/api/phishing-templates/${id}`);
 }
+
+// ── Config Profiles ─────────────────────────────────────────────────────────
+
+export interface ConfigProfile {
+  id: string;
+  name: string;
+  config: Record<string, any>;
+  isDefault: boolean;
+}
+
+export async function getImperiusConfigProfiles(): Promise<ConfigProfile[]> {
+  // Get installed tools, find imperius, then fetch its config profiles
+  const resp: any = await axiosInstance.get('/api/tools/installed');
+  const tools = Array.isArray(resp) ? resp : resp?.items ?? resp?.data ?? [];
+  const tool = tools.find((t: any) => t.slug === 'imperius' || t.name === 'imperius');
+  if (!tool) return [];
+  const profiles: any = await axiosInstance.get(`/api/tools/${tool.id}/config-profiles`);
+  return Array.isArray(profiles) ? profiles : profiles?.items ?? profiles?.data ?? [];
+}

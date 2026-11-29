@@ -1,20 +1,26 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { Repository, DataSource } from 'typeorm';
+import { randomUUID } from 'crypto';
 import { ToolCategory } from '@/common/enums/enum';
 import { PhishingCampaign, PhishingCampaignStatus } from './entities/phishing-campaign.entity';
 import { CreatePhishingCampaignDto } from './dto/create-campaign.dto';
 import { GetPhishingCampaignsDto } from './dto/get-campaigns.dto';
 import { JobsRegistryService } from '@/modules/jobs-registry/jobs-registry.service';
 import { ToolsService } from '@/modules/tools/tools.service';
+import { ToolConfigProfilesService } from '@/modules/tools/tool-config-profiles.service';
 
 @Injectable()
 export class PhishingCampaignsService {
+  private readonly logger = new Logger(PhishingCampaignsService.name);
+
   constructor(
     @InjectRepository(PhishingCampaign)
     private readonly campaignRepository: Repository<PhishingCampaign>,
     private readonly jobsRegistryService: JobsRegistryService,
     private readonly toolsService: ToolsService,
+    private readonly toolConfigProfilesService: ToolConfigProfilesService,
+    private readonly dataSource: DataSource,
   ) {}
 
   async create(
@@ -91,42 +97,76 @@ export class PhishingCampaignsService {
     const imperiusTool = tools[0];
 
     // Build connector config from campaign fields
-    const config: Record<string, unknown> = {
+    const inlineConfig: Record<string, unknown> = {
       templatePreset: campaign.templatePreset,
       landingPreset: campaign.landingPreset,
       campaignDurationMinutes: campaign.durationMinutes,
       captureCredentials: campaign.captureCredentials,
       capturePasswords: campaign.capturePasswords,
     };
-    if (campaign.customSubject) config.customTemplateSubject = campaign.customSubject;
-    if (campaign.customHTML) config.customTemplateHTML = campaign.customHTML;
-    if (campaign.redirectURL) config.redirectURL = campaign.redirectURL;
-    if (campaign.customLandingHTML) config.customLandingHTML = campaign.customLandingHTML;
+    if (campaign.customSubject) inlineConfig.customTemplateSubject = campaign.customSubject;
+    if (campaign.customHTML) inlineConfig.customTemplateHTML = campaign.customHTML;
+    if (campaign.redirectURL) inlineConfig.redirectURL = campaign.redirectURL;
+    if (campaign.customLandingHTML) inlineConfig.customLandingHTML = campaign.customLandingHTML;
 
-    // Create the job via the existing job system
-    const jobs = await this.jobsRegistryService.createNewJob({
-      tool: imperiusTool,
-      targetIds: [],
+    // Merge inline config with config profile (SMTP settings)
+    const profileId = campaign.configProfileId ?? undefined;
+    let mergedConfig = inlineConfig;
+    if (profileId) {
+      const resolved = await this.toolConfigProfilesService.resolveConfigForJob(
+        workspaceId,
+        imperiusTool.id!,
+        { config: inlineConfig, configProfileId: profileId },
+      );
+      if (resolved) mergedConfig = resolved;
+    }
+
+    // Seal (encrypt) the config for storage
+    const sealedConfig = await this.toolConfigProfilesService.sealJobConfig(
       workspaceId,
-      config,
-      configProfileId: campaign.configProfileId ?? undefined,
+      imperiusTool.name,
+      mergedConfig,
+    );
+
+    // Create job history
+    const jobHistoryRepo = this.dataSource.getRepository('JobHistory');
+    const jobHistory = jobHistoryRepo.create({
+      jobHistoryName: `Phishing: ${campaign.name}`,
+    });
+    await jobHistoryRepo.save(jobHistory);
+
+    // Create the job directly (bypassing planStepInputs which requires assets)
+    const jobRepo = this.dataSource.getRepository('Job');
+    const jobId = randomUUID();
+    const job = jobRepo.create({
+      id: jobId,
+      jobName: imperiusTool.name,
+      status: 'pending',
       category: ToolCategory.PHISHING_SIMULATION,
-      jobName: `Phishing: ${campaign.name}`,
-      isPublishEvent: true,
-      input: undefined,
-      // Pass target and recipients as inputs
+      tool: imperiusTool,
+      priority: 4,
+      jobHistory,
       inputs: {
+        _workspaceId: workspaceId,
         target: campaign.target,
         recipients: campaign.recipients,
       },
-    } as any);
+      configProfileId: profileId,
+      config: sealedConfig,
+      isSaveRawResult: false,
+      isPublishEvent: true,
+    });
+    await jobRepo.save(job);
 
-    // Update campaign with job reference
-    const jobId = jobs[0]?.id;
-    const jobHistoryId = jobs[0]?.jobHistory?.id;
+    this.logger.log(
+      `Created job ${jobId} for campaign ${campaign.name} with ${campaign.recipientCount} recipients`,
+    );
+
+    // Notify workers that a job is available
+    (this.jobsRegistryService as any).notifyJobsAvailable?.(workspaceId);
 
     campaign.status = PhishingCampaignStatus.RUNNING;
-    campaign.jobId = jobId ?? null;
+    campaign.jobId = jobId;
     campaign.launchedAt = new Date();
 
     return this.campaignRepository.save(campaign);
@@ -146,7 +186,7 @@ export class PhishingCampaignsService {
     // The connector tags all findings with 'phishing'
     const findings = await this.campaignRepository.manager.query(
       `SELECT v.id, v.name, v.severity, v.description, v.tags,
-              v."matchedAt", v."createdAt"
+              v."createdAt"
        FROM vulnerabilities v
        INNER JOIN jobs j ON j.id = $1
        INNER JOIN job_histories jh ON jh.id = j."jobHistoryId"
