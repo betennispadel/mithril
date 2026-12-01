@@ -17,6 +17,8 @@ import { TargetsModule } from '@/modules/targets/targets.module';
 import { TemplatesModule } from '@/modules/templates/templates.module';
 import { VulnerabilitiesModule } from '@/modules/vulnerabilities/vulnerabilities.module';
 import { RemoteExecuteModule } from '@/modules/remote-execute/remote-execute.module';
+import { CtiModule } from '../cti/cti.module';
+import { PhishingCampaignsModule } from '../phishing-campaigns/phishing-campaigns.module';
 import { WorkersModule } from '@/modules/workers/workers.module';
 import { Module, type OnModuleInit } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
@@ -99,6 +101,8 @@ export const AGENT_FUNCTION_HOSTS = [
     IssuesModule,
     ToolsModule,
     JobsRegistryModule,
+    CtiModule,
+    PhishingCampaignsModule,
   ],
   controllers: [
     AgentsController,

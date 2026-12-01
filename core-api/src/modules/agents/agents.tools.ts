@@ -28,6 +28,8 @@ import { PlanTools } from './tools/plan.tools';
 import { ProjectBuildTools } from './tools/project-build.tools';
 import { ProjectTools } from './tools/project.tools';
 import { RemoteExecuteTools } from './tools/remote-execute.tool';
+import { CtiTools } from './tools/cti.tools';
+import { PhishingTools } from './tools/phishing.tools';
 import type {
   AgentFunctionBuildContext,
   PlanSettings,
@@ -51,6 +53,8 @@ export const BUILTIN_TOOL_CLASSES: readonly Type[] = [
   ProjectBuildTools,
   VulnerabilityProposalTools,
   RemoteExecuteTools,
+  CtiTools,
+  PhishingTools,
 ];
 
 /** The tool classes of AgentTool: the built-ins and the per-run families. */
