@@ -641,7 +641,7 @@ export default function CtiStartDiscoveryPage() {
             <CardContent className="p-4">
               <h3 className="mb-3 text-sm font-semibold">Preview</h3>
               {uniqueTargets.length === 0 ? (
-                <p className="py-6 text-center text-xs text-muted-foreground">
+                <p className="py-6 text-center text-sm text-muted-foreground">
                   Enter values on the left or import a file to see parsed targets here
                 </p>
               ) : (
@@ -664,7 +664,7 @@ export default function CtiStartDiscoveryPage() {
 
                   {/* Source indicators */}
                   {importedTargets.length > 0 && textTargets.length > 0 && (
-                    <div className="flex gap-3 text-[10px] text-muted-foreground">
+                    <div className="flex gap-3 text-xs text-muted-foreground">
                       <span>Manual: {textTargets.length}</span>
                       <span>Imported: {importedTargets.length}</span>
                     </div>
@@ -682,7 +682,7 @@ export default function CtiStartDiscoveryPage() {
                           className="group flex items-center gap-2 rounded px-2 py-1.5 hover:bg-muted/50"
                         >
                           <Icon className={cn('size-3.5 shrink-0', cfg?.color?.split(' ')[1])} />
-                          <span className="min-w-0 flex-1 truncate font-mono text-xs">
+                          <span className="min-w-0 flex-1 truncate font-mono text-sm">
                             {t.value}
                           </span>
                           {t.autoDetected && (
@@ -691,7 +691,7 @@ export default function CtiStartDiscoveryPage() {
                           {isImported && (
                             <Upload className="size-3 shrink-0 text-blue-400" />
                           )}
-                          <Badge variant="outline" className="shrink-0 text-[9px]">
+                          <Badge variant="outline" className="shrink-0 text-xs">
                             {t.type}
                           </Badge>
                           <button
@@ -711,8 +711,8 @@ export default function CtiStartDiscoveryPage() {
 
           {/* Config summary */}
           <Card>
-            <CardContent className="space-y-2 p-4 text-xs">
-              <h3 className="text-sm font-semibold">Configuration</h3>
+            <CardContent className="space-y-2.5 p-4 text-sm">
+              <h3 className="font-semibold">Configuration</h3>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Schedule</span>
                 <span className="font-medium">
@@ -744,15 +744,15 @@ export default function CtiStartDiscoveryPage() {
 
           {/* File format help */}
           <Card>
-            <CardContent className="space-y-3 p-4 text-xs">
-              <h3 className="text-sm font-semibold">File Import Formats</h3>
+            <CardContent className="space-y-3 p-4 text-sm">
+              <h3 className="font-semibold">File Import Formats</h3>
               <div className="space-y-2">
                 <div>
                   <div className="flex items-center gap-1.5 font-medium">
                     <FileSpreadsheet className="size-3.5 text-green-500" />
                     CSV / TSV
                   </div>
-                  <pre className="mt-1 rounded bg-muted p-2 text-[10px] leading-relaxed">
+                  <pre className="mt-1 rounded bg-muted p-2 text-xs leading-relaxed">
 {`value,type
 example.com,DOMAIN
 1.2.3.4,IP
@@ -764,7 +764,7 @@ user@test.com,EMAIL`}
                     <FileJson className="size-3.5 text-blue-500" />
                     JSON
                   </div>
-                  <pre className="mt-1 rounded bg-muted p-2 text-[10px] leading-relaxed">
+                  <pre className="mt-1 rounded bg-muted p-2 text-xs leading-relaxed">
 {`[
   {"value":"example.com","type":"DOMAIN"},
   {"value":"1.2.3.4","type":"IP"}
