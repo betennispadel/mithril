@@ -8,21 +8,13 @@ import { Job } from '@/modules/jobs-registry/entities/job.entity';
 import { JobHistory } from '@/modules/jobs-registry/entities/job-history.entity';
 import { ToolConfigProfilesService } from '@/modules/tools/tool-config-profiles.service';
 import { CtiTarget } from './entities/cti-target.entity';
+import { CtiTargetsService } from './cti-targets.service';
 
 interface CtiTargetEvent {
   target: CtiTarget;
   workspaceId: string;
 }
 
-/**
- * Dispatches connector jobs for CTI target events.
- *
- * The standard ASM workflow pipeline (TriggerWorkflowService) cannot handle
- * CTI targets because it relies on ASM assets/scope which do not exist for CTI.
- * This service listens to cti-target.create and cti-target.re-scan events,
- * resolves the Pensieve tool + config, and directly creates a connector job
- * with the right CTI-specific inputs.
- */
 @Injectable()
 export class CtiDispatchService {
   private readonly logger = new Logger(CtiDispatchService.name);
@@ -30,6 +22,7 @@ export class CtiDispatchService {
   constructor(
     private readonly dataSource: DataSource,
     private readonly configProfilesService: ToolConfigProfilesService,
+    private readonly ctiTargetsService: CtiTargetsService,
   ) {}
 
   @OnEvent('cti-target.create', { promisify: true, suppressErrors: false })
@@ -59,7 +52,7 @@ export class CtiDispatchService {
       return;
     }
 
-    // Resolve and seal config (system-level profile or workspace profile)
+    // Resolve and seal config
     let sealedConfig: Record<string, unknown> | null = null;
     try {
       const config = await this.configProfilesService.resolveConfigForJob(
@@ -76,9 +69,11 @@ export class CtiDispatchService {
       }
     } catch (e) {
       this.logger.warn(
-        'Config resolution failed for pensieve (workspace=' + workspaceId + '): ' + e,
+        'Config resolution failed for pensieve (workspace=' +
+          workspaceId +
+          '): ' +
+          e,
       );
-      // Continue without config - connector may have optional config
     }
 
     // Create JobHistory
@@ -88,14 +83,13 @@ export class CtiDispatchService {
     });
     await jobHistoryRepo.save(jobHistory);
 
-    // Build inputs: target value + type + any metadata fields
+    // Build inputs
     const inputs: Record<string, string> = {
       target: target.value,
       ctiTargetType: target.type,
       _workspaceId: workspaceId,
     };
 
-    // Flatten metadata into inputs (e.g. telegramChannels, keywords, etc.)
     if (target.metadata && typeof target.metadata === 'object') {
       for (const [key, value] of Object.entries(target.metadata)) {
         if (value === null || value === undefined) continue;
@@ -120,15 +114,16 @@ export class CtiDispatchService {
     } as any);
     await jobRepo.save(job);
 
-    // Update target scan status
-    const targetRepo = this.dataSource.getRepository(CtiTarget);
-    await targetRepo.update(target.id, {
-      scanStatus: 'pending',
-      currentJobId: jobId,
-    });
+    // Update target scan status via service (tracks scanStartedAt)
+    await this.ctiTargetsService.onScanDispatched(target.id, jobId);
 
     this.logger.log(
-      'Dispatched CTI job ' + jobId + ' for ' + target.type + ':' + target.value,
+      'Dispatched CTI job ' +
+        jobId +
+        ' for ' +
+        target.type +
+        ':' +
+        target.value,
     );
   }
 }

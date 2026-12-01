@@ -1,7 +1,6 @@
 import { WorkspaceAccess } from '@/common/decorators/workspace-access.decorator';
 import { WorkspaceId } from '@/common/decorators/workspace-id.decorator';
 import { Doc } from '@/common/doc/doc.decorator';
-import { DefaultMessageResponseDto } from '@/common/dtos/default-message-response.dto';
 import {
   Body,
   Controller,
@@ -11,9 +10,9 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
-  Query } from '@nestjs/common';
+  Query,
+} from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import { CtiTarget } from './entities/cti-target.entity';
 import { CreateCtiTargetDto, CreateCtiTargetsBulkDto } from './dto/create-cti-target.dto';
 import { GetCtiTargetsDto } from './dto/get-cti-targets.dto';
 import { UpdateCtiTargetDto } from './dto/update-cti-target.dto';
@@ -27,7 +26,8 @@ export class CtiTargetsController {
   @Doc({
     summary: 'Get CTI dashboard stats',
     description: 'Aggregated statistics for the CTI dashboard.',
-    request: { getWorkspaceId: true } })
+    request: { getWorkspaceId: true },
+  })
   @WorkspaceAccess('vulnerability.read')
   @Get('dashboard')
   async getDashboard(@WorkspaceId() workspaceId: string) {
@@ -35,10 +35,22 @@ export class CtiTargetsController {
   }
 
   @Doc({
+    summary: 'Get scheduler stats',
+    description: 'Scan scheduler health: schedule distribution, success rates, upcoming scans, failed targets.',
+    request: { getWorkspaceId: true },
+  })
+  @WorkspaceAccess('vulnerability.read')
+  @Get('scheduler')
+  async getSchedulerStats(@WorkspaceId() workspaceId: string) {
+    return this.service.getSchedulerStats(workspaceId);
+  }
+
+  @Doc({
     summary: 'List CTI targets',
     description: 'Get a paginated list of CTI intelligence targets.',
     response: { isArray: true },
-    request: { getWorkspaceId: true } })
+    request: { getWorkspaceId: true },
+  })
   @WorkspaceAccess('vulnerability.read')
   @Get()
   async getTargets(
@@ -50,7 +62,9 @@ export class CtiTargetsController {
 
   @Doc({
     summary: 'Get CTI target details with stats',
-    description: 'Get a single CTI target with asset counts, finding counts, and investigation counts.', request: { getWorkspaceId: true } })
+    description: 'Get a single CTI target with asset counts, finding counts, and investigation counts.',
+    request: { getWorkspaceId: true },
+  })
   @WorkspaceAccess('vulnerability.read')
   @Get(':id')
   async getTarget(
@@ -63,7 +77,8 @@ export class CtiTargetsController {
   @Doc({
     summary: 'Get findings for a CTI target',
     description: 'Get paginated vulnerability findings associated with this target.',
-    request: { getWorkspaceId: true } })
+    request: { getWorkspaceId: true },
+  })
   @WorkspaceAccess('vulnerability.read')
   @Get(':id/findings')
   async getTargetFindings(
@@ -76,7 +91,9 @@ export class CtiTargetsController {
   }
 
   @Doc({
-    summary: 'Create a CTI target', request: { getWorkspaceId: true } })
+    summary: 'Create a CTI target',
+    request: { getWorkspaceId: true },
+  })
   @WorkspaceAccess('vulnerability.write')
   @Post()
   async createTarget(
@@ -90,7 +107,8 @@ export class CtiTargetsController {
     summary: 'Bulk create CTI targets and start discovery',
     description: 'Create multiple CTI targets and trigger scans for each.',
     response: { isArray: true },
-    request: { getWorkspaceId: true } })
+    request: { getWorkspaceId: true },
+  })
   @WorkspaceAccess('vulnerability.write')
   @Post('discover')
   async discover(
@@ -101,7 +119,9 @@ export class CtiTargetsController {
   }
 
   @Doc({
-    summary: 'Update a CTI target', request: { getWorkspaceId: true } })
+    summary: 'Update a CTI target',
+    request: { getWorkspaceId: true },
+  })
   @WorkspaceAccess('vulnerability.write')
   @Patch(':id')
   async updateTarget(
@@ -113,7 +133,9 @@ export class CtiTargetsController {
   }
 
   @Doc({
-    summary: 'Delete a CTI target', request: { getWorkspaceId: true } })
+    summary: 'Delete a CTI target',
+    request: { getWorkspaceId: true },
+  })
   @WorkspaceAccess('vulnerability.write')
   @Delete(':id')
   async deleteTarget(
@@ -125,7 +147,9 @@ export class CtiTargetsController {
   }
 
   @Doc({
-    summary: 'Trigger a re-scan for a CTI target', request: { getWorkspaceId: true } })
+    summary: 'Trigger a re-scan for a CTI target',
+    request: { getWorkspaceId: true },
+  })
   @WorkspaceAccess('vulnerability.write')
   @Post(':id/scan')
   async rescan(
