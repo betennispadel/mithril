@@ -234,6 +234,13 @@ export const menu: NavGroup[] = [
         isNew: true,
         permission: 'vulnerability.read',
       },
+      {
+        title: 'Reports',
+        icon: <FileChartPie />,
+        url: '/cti/reports',
+        isNew: true,
+        permission: 'vulnerability.read',
+      },
     ],
   },
 
