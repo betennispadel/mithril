@@ -10,7 +10,6 @@ import {
   AlertTriangle,
   Activity,
   TrendingUp,
-  Download,
 } from 'lucide-react';
 import { axiosInstance } from '@/services/apis/axios-client';
 import { useWorkspaceSelector } from '@/hooks/useWorkspaceSelector';
@@ -167,36 +166,12 @@ export default function CtiDashboardPage() {
       description="Threat intelligence overview and analytics"
       permission="vulnerability.read"
       action={
-        <div className="flex gap-2">
-          <Link to="/cti/start-discovery">
-            <Button variant="outline" size="sm">
-              <Crosshair className="mr-1.5 size-4" />
-              Start Discovery
-            </Button>
-          </Link>
-          <div className="flex gap-1">
-            <a href="/api/cti-assets/export/stix" target="_blank" rel="noreferrer">
-              <Button variant="outline" size="sm">STIX</Button>
-            </a>
-            <a href="/api/cti-assets/export/misp" target="_blank" rel="noreferrer">
-              <Button variant="outline" size="sm">MISP</Button>
-            </a>
-            <a href="/api/cti-assets/export/yara" target="_blank" rel="noreferrer">
-              <Button variant="outline" size="sm">YARA</Button>
-            </a>
-            <a href="/api/cti-assets/export/sigma" target="_blank" rel="noreferrer">
-              <Button variant="outline" size="sm">Sigma</Button>
-            </a>
-            <a href="/api/cti-assets/export/snort" target="_blank" rel="noreferrer">
-              <Button variant="outline" size="sm">Snort</Button>
-            </a>
-            <a href="/api/cti-assets/export/csv" target="_blank" rel="noreferrer">
-              <Button variant="outline" size="sm">
-                <Download className="mr-1 size-3" />CSV
-              </Button>
-            </a>
-          </div>
-        </div>
+        <Link to="/cti/start-discovery">
+          <Button>
+            <Crosshair className="mr-1.5 size-4" />
+            Start Discovery
+          </Button>
+        </Link>
       }
     >
       {/* Stats */}

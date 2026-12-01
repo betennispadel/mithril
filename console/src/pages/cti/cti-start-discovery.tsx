@@ -37,8 +37,11 @@ import {
   X,
   Plus,
   Zap,
+  Upload,
+  FileJson,
+  FileSpreadsheet,
 } from 'lucide-react';
-import { useState, useMemo, useCallback } from 'react';
+import { useState, useMemo, useCallback, useRef } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { axiosInstance } from '@/services/apis/axios-client';
 import { toast } from 'sonner';
@@ -64,6 +67,8 @@ const CTI_TARGET_TYPES = [
   { value: 'PHONE', label: 'Phone', icon: Phone, color: 'border-rose-500 text-rose-600', placeholder: '+1234567890', hint: 'Phone numbers in E.164 format' },
   { value: 'APP_PACKAGE', label: 'App Package', icon: Package, color: 'border-sky-500 text-sky-600', placeholder: 'com.example.app', hint: 'Android/iOS package identifiers' },
 ] as const;
+
+const VALID_TYPES = new Set(CTI_TARGET_TYPES.map((t) => t.value));
 
 const SCHEDULE_OPTIONS = [
   { value: 'disabled', label: 'Manual Only', desc: 'Scan on demand' },
@@ -116,6 +121,95 @@ interface ParsedTarget {
   autoDetected: boolean;
 }
 
+// ── File parsing helpers ────────────────────────────────────────────────────
+
+function parseCSV(text: string): ParsedTarget[] {
+  const lines = text.split(/\r?\n/).filter(Boolean);
+  if (lines.length === 0) return [];
+
+  // Detect header row
+  const firstLine = lines[0].toLowerCase().trim();
+  const hasHeader =
+    firstLine.includes('value') ||
+    firstLine.includes('target') ||
+    firstLine.includes('type') ||
+    firstLine.includes('indicator');
+  const dataLines = hasHeader ? lines.slice(1) : lines;
+
+  // Detect column indices from header
+  let valueIdx = 0;
+  let typeIdx = -1;
+  if (hasHeader) {
+    const cols = lines[0].split(/[,;\t]/).map((c) => c.trim().toLowerCase().replace(/"/g, ''));
+    valueIdx = cols.findIndex((c) => c === 'value' || c === 'target' || c === 'indicator' || c === 'ioc');
+    if (valueIdx === -1) valueIdx = 0;
+    typeIdx = cols.findIndex((c) => c === 'type' || c === 'category' || c === 'ioc_type' || c === 'target_type');
+  }
+
+  const results: ParsedTarget[] = [];
+  for (const line of dataLines) {
+    const cols = line.split(/[,;\t]/).map((c) => c.trim().replace(/^"|"$/g, ''));
+    const value = cols[valueIdx]?.trim();
+    if (!value) continue;
+
+    let type: string | null = null;
+    if (typeIdx >= 0 && cols[typeIdx]) {
+      const rawType = cols[typeIdx].trim().toUpperCase();
+      if (VALID_TYPES.has(rawType)) {
+        type = rawType;
+      }
+    }
+
+    if (!type) {
+      type = detectType(value);
+    }
+
+    results.push({
+      value,
+      type: type ?? 'KEYWORD',
+      autoDetected: !type || typeIdx < 0,
+    });
+  }
+  return results;
+}
+
+function parseJSON(text: string): ParsedTarget[] {
+  const data = JSON.parse(text);
+  const items: any[] = Array.isArray(data) ? data : data.targets ?? data.indicators ?? data.items ?? data.data ?? [];
+
+  if (!Array.isArray(items)) return [];
+
+  const results: ParsedTarget[] = [];
+  for (const item of items) {
+    if (typeof item === 'string') {
+      const detected = detectType(item);
+      results.push({ value: item, type: detected ?? 'KEYWORD', autoDetected: true });
+      continue;
+    }
+    if (typeof item !== 'object' || !item) continue;
+
+    const value = (item.value ?? item.target ?? item.indicator ?? item.ioc ?? '').toString().trim();
+    if (!value) continue;
+
+    let type: string | null = null;
+    const rawType = (item.type ?? item.category ?? item.ioc_type ?? item.target_type ?? '').toString().trim().toUpperCase();
+    if (rawType && VALID_TYPES.has(rawType)) {
+      type = rawType;
+    }
+
+    if (!type) {
+      type = detectType(value);
+    }
+
+    results.push({
+      value,
+      type: type ?? 'KEYWORD',
+      autoDetected: !type,
+    });
+  }
+  return results;
+}
+
 // ── Component ───────────────────────────────────────────────────────────────
 
 export default function CtiStartDiscoveryPage() {
@@ -126,10 +220,13 @@ export default function CtiStartDiscoveryPage() {
   const [maxRetries, setMaxRetries] = useState(3);
   const [autoDetect, setAutoDetect] = useState(true);
   const [label, setLabel] = useState('');
+  const [importedTargets, setImportedTargets] = useState<ParsedTarget[]>([]);
+  const [isDragOver, setIsDragOver] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
 
-  // Parse and auto-detect targets
-  const parsedTargets = useMemo((): ParsedTarget[] => {
+  // Parse text input targets
+  const textTargets = useMemo((): ParsedTarget[] => {
     const values = inputValue
       .split(/[\n,]/)
       .map((v) => v.trim())
@@ -145,6 +242,12 @@ export default function CtiStartDiscoveryPage() {
       return { value: v, type: selectedType, autoDetected: false };
     });
   }, [inputValue, selectedType, autoDetect]);
+
+  // Merge text + imported targets
+  const parsedTargets = useMemo(
+    () => [...textTargets, ...importedTargets],
+    [textTargets, importedTargets],
+  );
 
   // Group by type for preview
   const typeGroups = useMemo(() => {
@@ -177,6 +280,69 @@ export default function CtiStartDiscoveryPage() {
     });
   }, [parsedTargets]);
 
+  // ── File import logic ──
+
+  const handleFileImport = useCallback((file: File) => {
+    const ext = file.name.split('.').pop()?.toLowerCase();
+    if (!ext || !['json', 'csv', 'tsv', 'txt'].includes(ext)) {
+      toast.error('Unsupported file format. Use JSON, CSV, TSV, or TXT.');
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const text = e.target?.result as string;
+      if (!text?.trim()) {
+        toast.error('File is empty');
+        return;
+      }
+
+      try {
+        let parsed: ParsedTarget[];
+        if (ext === 'json') {
+          parsed = parseJSON(text);
+        } else {
+          parsed = parseCSV(text);
+        }
+
+        if (parsed.length === 0) {
+          toast.error('No valid targets found in file');
+          return;
+        }
+
+        setImportedTargets((prev) => [...prev, ...parsed]);
+        toast.success(`Imported ${parsed.length} targets from ${file.name}`);
+      } catch (err) {
+        toast.error(`Failed to parse ${file.name}: ${err instanceof Error ? err.message : 'Invalid format'}`);
+      }
+    };
+    reader.readAsText(file);
+  }, []);
+
+  const handleDrop = useCallback(
+    (e: React.DragEvent) => {
+      e.preventDefault();
+      setIsDragOver(false);
+      const file = e.dataTransfer.files[0];
+      if (file) handleFileImport(file);
+    },
+    [handleFileImport],
+  );
+
+  const handleFileSelect = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      const file = e.target.files?.[0];
+      if (file) handleFileImport(file);
+      e.target.value = '';
+    },
+    [handleFileImport],
+  );
+
+  const clearImported = useCallback(() => {
+    setImportedTargets([]);
+    toast.info('Cleared imported targets');
+  }, []);
+
   const discoverMutation = useMutation({
     mutationFn: (targets: { value: string; type: string; scanSchedule: string; scanPriority: number; maxRetries: number; label?: string }[]) =>
       axiosInstance.post('/api/cti-targets/discover', { targets }),
@@ -207,10 +373,20 @@ export default function CtiStartDiscoveryPage() {
   };
 
   const removeTarget = useCallback(
-    (value: string) => {
-      const lines = inputValue.split('\n');
-      const filtered = lines.filter((l) => l.trim() !== value);
-      setInputValue(filtered.join('\n'));
+    (value: string, fromImported: boolean) => {
+      if (fromImported) {
+        setImportedTargets((prev) => {
+          const idx = prev.findIndex((t) => t.value === value);
+          if (idx < 0) return prev;
+          const next = [...prev];
+          next.splice(idx, 1);
+          return next;
+        });
+      } else {
+        const lines = inputValue.split('\n');
+        const filtered = lines.filter((l) => l.trim() !== value);
+        setInputValue(filtered.join('\n'));
+      }
     },
     [inputValue],
   );
@@ -289,9 +465,65 @@ export default function CtiStartDiscoveryPage() {
               placeholder={selectedConfig ? `${selectedConfig.placeholder}\n${selectedConfig.placeholder.replace(/example|user|192\.168\.1\.1|LockBit/, (m) => m + '2')}` : 'Enter values...'}
               value={inputValue}
               onChange={(e) => setInputValue(e.target.value)}
-              rows={8}
+              rows={6}
               className="font-mono text-sm"
             />
+          </div>
+
+          {/* File import zone */}
+          <div className="space-y-2">
+            <label className="flex items-center gap-2 text-sm font-medium">
+              <Upload className="size-3.5" />
+              Import from File
+              <span className="text-xs font-normal text-muted-foreground">
+                (JSON, CSV, TSV, TXT)
+              </span>
+            </label>
+            <div
+              onDragOver={(e) => { e.preventDefault(); setIsDragOver(true); }}
+              onDragLeave={() => setIsDragOver(false)}
+              onDrop={handleDrop}
+              onClick={() => fileInputRef.current?.click()}
+              className={cn(
+                'flex cursor-pointer flex-col items-center gap-3 rounded-lg border-2 border-dashed p-6 transition-colors',
+                isDragOver
+                  ? 'border-primary bg-primary/5'
+                  : 'border-muted-foreground/25 hover:border-muted-foreground/50 hover:bg-muted/30',
+              )}
+            >
+              <div className="flex items-center gap-3">
+                <FileJson className="size-8 text-blue-500/60" />
+                <FileSpreadsheet className="size-8 text-green-500/60" />
+              </div>
+              <div className="text-center">
+                <p className="text-sm text-muted-foreground">
+                  <span className="font-medium text-foreground">Click to upload</span> or drag & drop
+                </p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  CSV: columns <code className="rounded bg-muted px-1">value,type</code> &nbsp;|&nbsp;
+                  JSON: array of <code className="rounded bg-muted px-1">{`{value, type}`}</code>
+                </p>
+              </div>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".json,.csv,.tsv,.txt"
+                onChange={handleFileSelect}
+                className="hidden"
+              />
+            </div>
+            {importedTargets.length > 0 && (
+              <div className="flex items-center justify-between rounded-md bg-muted/50 px-3 py-2">
+                <span className="text-xs text-muted-foreground">
+                  <Upload className="mr-1 inline size-3" />
+                  {importedTargets.length} imported target{importedTargets.length !== 1 ? 's' : ''}
+                </span>
+                <Button variant="ghost" size="sm" onClick={clearImported} className="h-6 px-2 text-xs">
+                  <X className="mr-1 size-3" />
+                  Clear
+                </Button>
+              </div>
+            )}
           </div>
 
           {/* Label (optional) */}
@@ -410,7 +642,7 @@ export default function CtiStartDiscoveryPage() {
               <h3 className="mb-3 text-sm font-semibold">Preview</h3>
               {uniqueTargets.length === 0 ? (
                 <p className="py-6 text-center text-xs text-muted-foreground">
-                  Enter values on the left to see parsed targets here
+                  Enter values on the left or import a file to see parsed targets here
                 </p>
               ) : (
                 <div className="space-y-3">
@@ -430,11 +662,20 @@ export default function CtiStartDiscoveryPage() {
                     })}
                   </div>
 
+                  {/* Source indicators */}
+                  {importedTargets.length > 0 && textTargets.length > 0 && (
+                    <div className="flex gap-3 text-[10px] text-muted-foreground">
+                      <span>Manual: {textTargets.length}</span>
+                      <span>Imported: {importedTargets.length}</span>
+                    </div>
+                  )}
+
                   {/* Target list */}
                   <div className="max-h-[400px] space-y-1 overflow-y-auto">
                     {uniqueTargets.map((t, i) => {
                       const cfg = CTI_TARGET_TYPES.find((c) => c.value === t.type);
                       const Icon = cfg?.icon ?? Globe;
+                      const isImported = i >= textTargets.length;
                       return (
                         <div
                           key={`${t.type}-${t.value}-${i}`}
@@ -447,11 +688,14 @@ export default function CtiStartDiscoveryPage() {
                           {t.autoDetected && (
                             <Sparkles className="size-3 shrink-0 text-amber-500" />
                           )}
+                          {isImported && (
+                            <Upload className="size-3 shrink-0 text-blue-400" />
+                          )}
                           <Badge variant="outline" className="shrink-0 text-[9px]">
                             {t.type}
                           </Badge>
                           <button
-                            onClick={() => removeTarget(t.value)}
+                            onClick={() => removeTarget(t.value, isImported)}
                             className="shrink-0 opacity-0 group-hover:opacity-100"
                           >
                             <X className="size-3 text-muted-foreground hover:text-destructive" />
@@ -495,6 +739,42 @@ export default function CtiStartDiscoveryPage() {
                   <span className="max-w-[180px] truncate font-medium">{label}</span>
                 </div>
               )}
+            </CardContent>
+          </Card>
+
+          {/* File format help */}
+          <Card>
+            <CardContent className="space-y-3 p-4 text-xs">
+              <h3 className="text-sm font-semibold">File Import Formats</h3>
+              <div className="space-y-2">
+                <div>
+                  <div className="flex items-center gap-1.5 font-medium">
+                    <FileSpreadsheet className="size-3.5 text-green-500" />
+                    CSV / TSV
+                  </div>
+                  <pre className="mt-1 rounded bg-muted p-2 text-[10px] leading-relaxed">
+{`value,type
+example.com,DOMAIN
+1.2.3.4,IP
+user@test.com,EMAIL`}
+                  </pre>
+                </div>
+                <div>
+                  <div className="flex items-center gap-1.5 font-medium">
+                    <FileJson className="size-3.5 text-blue-500" />
+                    JSON
+                  </div>
+                  <pre className="mt-1 rounded bg-muted p-2 text-[10px] leading-relaxed">
+{`[
+  {"value":"example.com","type":"DOMAIN"},
+  {"value":"1.2.3.4","type":"IP"}
+]`}
+                  </pre>
+                </div>
+                <p className="text-muted-foreground">
+                  Type column is optional — auto-detect works on imported values too.
+                </p>
+              </div>
             </CardContent>
           </Card>
         </div>
