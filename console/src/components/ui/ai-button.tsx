@@ -66,7 +66,7 @@ export function AiButton({
       }
       {...props}
     >
-      {icon === undefined ? <MithrandirIcon className="size-4" /> : icon}
+      {icon === undefined ? <MithrandirIcon className="size-4 ring-1 ring-current/20 rounded-sm p-0.5 box-content" /> : icon}
       {label && <span className={labelClassName}>{label}</span>}
     </Button>
   );

@@ -61,27 +61,27 @@
 }
 
 .dark {
-  --background: oklch(0.1452 0.018 264.05);
+  --background: oklch(0.12 0.022 258);
   --foreground: oklch(0.9674 0.0061 247.86);
 
-  --card: oklch(0.1938 0.0213 264.05);
+  --card: oklch(0.19 0.030 258);
   --card-foreground: oklch(0.9674 0.0061 247.86);
   /* Slightly see-through: cards near the top take a little of the page glow */
   --card-surface: color-mix(in oklab, var(--card) 80%, transparent);
 
-  --popover: oklch(0.1938 0.0213 264.05);
+  --popover: oklch(0.19 0.030 258);
   --popover-foreground: oklch(0.9674 0.0061 247.86);
 
   --primary: oklch(0.64 0.2333 264.05);
   --primary-foreground: oklch(0.9911 0.0035 247.86);
 
-  --secondary: oklch(0.2426 0.0213 264.05);
+  --secondary: oklch(0.23 0.028 258);
   --secondary-foreground: oklch(0.9674 0.0061 247.86);
 
-  --muted: oklch(0.2426 0.0213 264.05);
+  --muted: oklch(0.23 0.028 258);
   --muted-foreground: oklch(0.7073 0.0167 257.42);
 
-  --accent: oklch(0.2426 0.0213 264.05);
+  --accent: oklch(0.23 0.028 258);
   --accent-foreground: oklch(0.9674 0.0061 247.86);
 
   --destructive: oklch(0.6872 0.197 22.18);
@@ -96,8 +96,8 @@
   /* A soft line for dividers, tracks and scrollbars: element outlines are off
      in dark mode (index.css), so this no longer frames every surface.
      --input keeps the stronger line so fields still read as fields. */
-  --border: oklch(0.2496 0.018 264.05);
-  --input: oklch(0.2924 0.018 264.05);
+  --border: oklch(0.24 0.025 258);
+  --input: oklch(0.28 0.025 258);
   --ring: oklch(0.64 0.2333 264.05);
 
   --chart-1: oklch(0.64 0.2333 264.05);
@@ -106,17 +106,17 @@
   --chart-4: oklch(0.6962 0.1482 155.45);
   --chart-5: oklch(0.7041 0.1903 22.18);
 
-  --sidebar: oklch(0.169 0.0195 264.05);
+  --sidebar: oklch(0.14 0.025 258);
   --sidebar-foreground: oklch(0.9674 0.0061 247.86);
   --sidebar-primary: oklch(0.64 0.2333 264.05);
   --sidebar-primary-foreground: oklch(0.9911 0.0035 247.86);
-  --sidebar-accent: oklch(0.2426 0.0213 264.05);
+  --sidebar-accent: oklch(0.23 0.028 258);
   --sidebar-accent-foreground: oklch(0.9674 0.0061 247.86);
-  --sidebar-border: oklch(0.2496 0.018 264.05);
+  --sidebar-border: oklch(0.24 0.025 258);
   --sidebar-ring: oklch(0.64 0.2333 264.05);
 
-  --graph-canvas: oklch(0.16 0.02 264);
-  --graph-edge: oklch(0.42 0.02 264);
+  --graph-canvas: oklch(0.13 0.022 258);
+  --graph-edge: oklch(0.40 0.025 258);
   --graph-edge-alert: oklch(0.6872 0.197 22.18);
   --graph-node-ok: oklch(0.6962 0.1482 155.45);
   --graph-node-warn: oklch(0.8041 0.1475 70.08);

@@ -37,7 +37,7 @@ export function AskAiButton({ query, onAsk, ...props }: AskAiButtonProps) {
       }}
       {...props}
     >
-      <MithrandirIcon className="size-4" aria-hidden />
+      <MithrandirIcon className="size-4 ring-1 ring-current/20 rounded-sm p-0.5 box-content" aria-hidden />
       Ask Mithrandir
     </Button>
   );

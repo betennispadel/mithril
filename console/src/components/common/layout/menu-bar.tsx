@@ -63,6 +63,7 @@ import {
   Users,
   Bell,
 } from 'lucide-react';
+import { MithrandirIcon } from '@/components/icons/mithrandir-icon';
 import { NavUser } from '../../ui/nav-user';
 import { NewBadge } from '../new-badge';
 import {
@@ -105,7 +106,7 @@ export const menu: NavGroup[] = [
       },
       {
         title: 'Mithrandir',
-        icon: <Sparkles />,
+        icon: <MithrandirIcon className="size-4" />,
         url: '/aistudio',
         permission: 'agent.read',
       },
