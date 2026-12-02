@@ -254,9 +254,9 @@ const STEPS: TourStep[] = [
   {
     navigateTo: null,
     selector: 'a[href="/aistudio"]',
-    title: 'AI Studio -- natural language security operations',
+    title: 'Mithrandir -- natural language security operations',
     description:
-      'AI Studio connects a large language model directly to your workspace data -- targets, assets, vulnerabilities, scan results and job history. ' +
+      'Mithrandir connects a large language model directly to your workspace data -- targets, assets, vulnerabilities, scan results and job history. ' +
       'You can ask questions, trigger actions and generate reports, all in plain language.',
     side: 'right',
   },

@@ -264,7 +264,7 @@ export default function AgentUsagePage() {
         ) : summary.requests === 0 ? (
           <div className="rounded-xl border border-dashed p-6 text-center">
             <p className="text-sm text-muted-foreground">
-              No AI Studio usage in the last {days} days.
+              No Mithrandir usage in the last {days} days.
             </p>
           </div>
         ) : (

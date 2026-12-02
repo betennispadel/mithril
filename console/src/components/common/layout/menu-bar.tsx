@@ -104,7 +104,7 @@ export const menu: NavGroup[] = [
         url: '/',
       },
       {
-        title: 'AI Studio',
+        title: 'Mithrandir',
         icon: <Sparkles />,
         url: '/aistudio',
         permission: 'agent.read',

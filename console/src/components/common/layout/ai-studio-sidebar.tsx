@@ -288,7 +288,7 @@ export function AiStudioSidebar() {
       groups={[]}
       primary={false}
       isBack={false}
-      title="Mithril AI Studio"
+      title="Mithrandir"
       showSwitchWorkspace={false}
     >
       <SidebarGroup className="p-0">

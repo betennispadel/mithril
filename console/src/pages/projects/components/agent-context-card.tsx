@@ -128,7 +128,7 @@ export function AgentContextCard({ project }: { project: Project }) {
       <CardHeader>
         <CardTitle>AI agent</CardTitle>
         <CardDescription>
-          Every AI Studio chat started from this project follows these
+          Every Mithrandir chat started from this project follows these
           instructions and can read these files.
         </CardDescription>
       </CardHeader>

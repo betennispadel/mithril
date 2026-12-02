@@ -148,8 +148,8 @@ export function AiChatPanelHeader({
         <Button
           variant="ghost"
           size="icon-sm"
-          aria-label="Open in AI Studio"
-          title="Open in AI Studio"
+          aria-label="Open in Mithrandir"
+          title="Open in Mithrandir"
           onClick={openInStudio}
         >
           <Maximize2 />

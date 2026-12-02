@@ -28,7 +28,7 @@ const ROUTE_LABELS: Record<string, string> = {
   '/internal-networks': 'Internal networks',
   '/internal-networks/:id': 'Internal network',
   '/internal-networks/create': 'New internal network',
-  '/aistudio': 'AI Studio',
+  '/aistudio': 'Mithrandir',
   '/aistudio/conversations': 'Conversations',
   '/aistudio/conversations/:conversationId': 'Conversation',
   '/aistudio/agents': 'Agents',

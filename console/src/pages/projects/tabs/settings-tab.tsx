@@ -172,7 +172,7 @@ export function SettingsTab({
           </Row>
           <Row
             title="Delete project"
-            description="Deletes the project's workflows, their run history and its AI Studio chats. Vulnerabilities stay in the workspace."
+            description="Deletes the project's workflows, their run history and its Mithrandir chats. Vulnerabilities stay in the workspace."
           >
             <Button variant="outline" onClick={onDelete}>
               <Trash2 className="size-4" />

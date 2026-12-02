@@ -199,7 +199,7 @@ export default function ProjectDetail() {
         open={deleteOpen}
         onOpenChange={setDeleteOpen}
         title="Delete project"
-        description={`Delete "${project.name}"? Its workflows, their run history and its AI Studio chats go with it. Vulnerabilities stay in the workspace.`}
+        description={`Delete "${project.name}"? Its workflows, their run history and its Mithrandir chats go with it. Vulnerabilities stay in the workspace.`}
         onConfirm={handleDelete}
         typeToConfirm="delete"
         disabled={remove.isPending}
