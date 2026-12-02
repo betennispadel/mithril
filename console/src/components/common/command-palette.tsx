@@ -34,7 +34,7 @@ const SEARCH_HINTS = [
   'Search a CVE, e.g. CVE-2024-3400',
   'Search a technology, e.g. nginx',
   'Jump to a page, e.g. Vulnerabilities',
-  'Ask AI what is exposed to the internet',
+  'Ask Mithrandir what is exposed to the internet',
 ];
 
 const AI_SUGGESTIONS = ASK_PROMPT_GROUPS.flatMap((group) => group.prompts);
@@ -202,7 +202,7 @@ export function CommandPalette() {
               >
                 <Sparkles className="size-4 text-primary" aria-hidden />
                 <span className="min-w-0 flex-1 truncate">
-                  Ask AI about “{term}”
+                  Ask Mithrandir about “{term}”
                 </span>
                 <CommandShortcut>Enter</CommandShortcut>
               </CommandItem>
@@ -210,7 +210,7 @@ export function CommandPalette() {
           )}
 
           {term.length === 0 && suggestions.length > 0 && (
-            <CommandGroup heading="Ask AI">
+            <CommandGroup heading="Ask Mithrandir">
               {suggestions.map((prompt) => (
                 <CommandItem
                   key={prompt}

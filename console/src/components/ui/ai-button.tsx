@@ -1,4 +1,4 @@
-import { Sparkles } from 'lucide-react';
+import { MithrandirIcon } from '@/components/icons/mithrandir-icon';
 import type { CSSProperties, ReactNode } from 'react';
 
 import { cn } from '@/lib/utils';
@@ -66,7 +66,7 @@ export function AiButton({
       }
       {...props}
     >
-      {icon === undefined ? <Sparkles /> : icon}
+      {icon === undefined ? <MithrandirIcon className="size-4" /> : icon}
       {label && <span className={labelClassName}>{label}</span>}
     </Button>
   );

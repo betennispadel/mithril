@@ -1,6 +1,6 @@
 import { Button } from '@/components/ui/button';
 import { useAiChat } from '@/hooks/useAiChat';
-import { Sparkles } from 'lucide-react';
+import { MithrandirIcon } from '@/components/icons/mithrandir-icon';
 import { useCallback, type ComponentProps } from 'react';
 
 /**
@@ -37,8 +37,8 @@ export function AskAiButton({ query, onAsk, ...props }: AskAiButtonProps) {
       }}
       {...props}
     >
-      <Sparkles className="size-4" aria-hidden />
-      Ask AI
+      <MithrandirIcon className="size-4" aria-hidden />
+      Ask Mithrandir
     </Button>
   );
 }
