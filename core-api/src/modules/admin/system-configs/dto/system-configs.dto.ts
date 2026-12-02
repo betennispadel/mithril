@@ -177,6 +177,53 @@ export class MailServerSettingsDto {
   fromName?: string;
 }
 
+/** Screen-lock settings (`settings.protego`) */
+export class ProtegoSettingsDto {
+  @ApiPropertyOptional({
+    description: 'Enable Protego screen lock',
+    default: true,
+  })
+  @IsOptional()
+  @IsBoolean()
+  enabled?: boolean;
+
+  @ApiPropertyOptional({
+    description: 'Idle timeout in minutes before screen locks',
+    default: 5,
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(60)
+  timeoutMinutes?: number;
+
+  @ApiPropertyOptional({
+    description: 'Seconds before locking when tab is hidden',
+    default: 30,
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(10)
+  @Max(120)
+  hiddenTabTimeoutSeconds?: number;
+
+  @ApiPropertyOptional({
+    description: 'Allow users to manually lock their screen',
+    default: true,
+  })
+  @IsOptional()
+  @IsBoolean()
+  allowManualLock?: boolean;
+
+  @ApiPropertyOptional({
+    description: 'Blur content behind lock screen',
+    default: true,
+  })
+  @IsOptional()
+  @IsBoolean()
+  blurContent?: boolean;
+}
+
 /**
  * Feature settings, one optional nested DTO per section. Adding a section
  * needs only a property here (`@ValidateNested()` + `@Type()`) and its
@@ -200,6 +247,12 @@ export class SystemSettingsDto {
   @ValidateNested()
   @Type(() => MailServerSettingsDto)
   mailServer?: MailServerSettingsDto;
+
+  @ApiPropertyOptional({ type: () => ProtegoSettingsDto })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => ProtegoSettingsDto)
+  protego?: ProtegoSettingsDto;
 }
 
 export class SendTestMailDto {

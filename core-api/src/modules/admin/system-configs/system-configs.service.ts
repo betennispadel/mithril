@@ -16,6 +16,7 @@ import { Repository } from 'typeorm';
 import { StorageService } from '@/modules/storage/storage.service';
 import {
   AdminAccessSettingsDto,
+  ProtegoSettingsDto,
   MailProvider,
   MailServerSettingsDto,
   SystemConfigResponseDto,
@@ -58,6 +59,13 @@ export class SystemConfigsService implements OnModuleInit {
       username: '',
       fromEmail: '',
       fromName: '',
+    },
+    protego: {
+      enabled: true,
+      timeoutMinutes: 5,
+      hiddenTabTimeoutSeconds: 30,
+      allowManualLock: true,
+      blurContent: true,
     },
   };
   private readonly logger = new Logger(SystemConfigsService.name);
@@ -171,6 +179,16 @@ export class SystemConfigsService implements OnModuleInit {
       ...settings,
       mailServer: { ...mailServer, hasPassword: !!password },
     };
+  }
+
+
+  /**
+   * Get Protego screen-lock settings with defaults filled in.
+   * Exposed to all authenticated users (not admin-only).
+   */
+  async getProtegoSettings(): Promise<ProtegoSettingsDto> {
+    const settings = await this.getSettings();
+    return (settings.protego ?? {}) as unknown as ProtegoSettingsDto;
   }
 
   /** The mail server with defaults filled in; `password` stays encrypted */

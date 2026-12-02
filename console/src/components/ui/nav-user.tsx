@@ -24,7 +24,8 @@ import {
   type User,
 } from '@/utils/authClient';
 import { useNavigate } from '@tanstack/react-router';
-import { BookOpen, Bug, LogOut, Settings, ShieldUser } from 'lucide-react';
+import { BookOpen, Bug, Lock, LogOut, Settings, ShieldUser } from 'lucide-react';
+import { useProtegoContext } from '@/contexts/protego-context';
 
 interface NavUserProps {
   isOnlyAvatar?: boolean;
@@ -38,6 +39,7 @@ export function NavUser({ isOnlyAvatar = false, dropdownSide }: NavUserProps) {
   const { data: session } = useSession();
   const { data: metadata } = useRootControllerGetMetadata();
   const bugReportUrl = useBugReportUrl();
+  const { lockNow, settings: protegoSettings } = useProtegoContext();
   const user = session?.user;
   if (!user) {
     return <></>;
@@ -109,6 +111,12 @@ export function NavUser({ isOnlyAvatar = false, dropdownSide }: NavUserProps) {
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
+              {protegoSettings.enabled && protegoSettings.allowManualLock && (
+                <DropdownMenuItem onClick={lockNow}>
+                  <Lock />
+                  Lock screen
+                </DropdownMenuItem>
+              )}
               <DropdownMenuItem onClick={() => navigate({ to: '/settings' })}>
                 <Settings />
                 Settings

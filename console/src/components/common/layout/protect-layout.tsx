@@ -1,4 +1,6 @@
 import { AgentSettingsDialog } from '@/components/agent-settings-dialog';
+import { ProtegoProvider } from '@/contexts/protego-context';
+import { ProtegoLockOverlay } from './protego-lock-overlay';
 import { AiChatPanel } from '@/components/ai-chat-panel/ai-chat-panel';
 import { ConnectWorkerDialog } from '@/components/ui/connect-worker-dialog';
 import {
@@ -35,6 +37,7 @@ export default function ProtectedLayout({ children }: ProtectedLayoutProps) {
   const rowRef = useRef<HTMLDivElement>(null);
 
   return (
+    <ProtegoProvider>
     <SidebarProvider ref={rowRef}>
       {/* The app left of the AI chat panel. While they split the row, it is
           the container the page's breakpoints measure (see index.css). */}
@@ -73,6 +76,8 @@ export default function ProtectedLayout({ children }: ProtectedLayoutProps) {
       {hasAiChatPanel && <AiChatPanel rowRef={rowRef} />}
       <ConnectWorkerDialog />
       <AgentSettingsDialog />
+      <ProtegoLockOverlay />
     </SidebarProvider>
+    </ProtegoProvider>
   );
 }

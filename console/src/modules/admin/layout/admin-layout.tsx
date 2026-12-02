@@ -1,5 +1,5 @@
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
-import { Briefcase, Info, KeyRound, Mail, Palette, User } from 'lucide-react';
+import { Briefcase, Info, KeyRound, Mail, Palette, Shield, User } from 'lucide-react';
 import type { JSX, ReactNode } from 'react';
 import { HeaderBar } from '@/components/common/layout/header-bar';
 import { AppSidebar, type NavGroup } from '@/components/common/layout/menu-bar';
@@ -46,6 +46,12 @@ const adminMenu: NavGroup[] = [
         icon: <Mail />,
         url: '/admin/mail-server',
       },
+      {
+        title: 'Protego',
+        icon: <Shield />,
+        url: '/admin/protego',
+      },
+
       {
         title: 'About',
         icon: <Info />,
