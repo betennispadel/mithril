@@ -10,7 +10,7 @@ import {
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { verifyPassword } from 'better-auth/crypto';
+import { scrypt } from 'node:crypto';
 import { Account } from '@/modules/auth/entities/account.entity';
 import { SystemConfigsService } from './system-configs.service';
 import { ProtegoSettingsDto } from './dto/system-configs.dto';
@@ -19,11 +19,32 @@ class ProtegoVerifyDto {
   password: string;
 }
 
+/** Verify a scrypt password hash (same format as better-auth: salt:key) */
+function verifyScryptPassword(
+  hash: string,
+  password: string,
+): Promise<boolean> {
+  return new Promise((resolve, reject) => {
+    const [salt, key] = hash.split(':');
+    if (!salt || !key) {
+      resolve(false);
+      return;
+    }
+    scrypt(
+      password.normalize('NFKC'),
+      salt,
+      64,
+      { N: 16384, r: 16, p: 1, maxmem: 128 * 16384 * 16 * 2 },
+      (err, derivedKey) => {
+        if (err) reject(err);
+        else resolve(derivedKey.toString('hex') === key);
+      },
+    );
+  });
+}
+
 /**
  * Public Protego endpoints available to every authenticated user.
- * - GET  /protego/settings  — read screen-lock configuration
- * - POST /protego/verify    — verify password for unlock
- *
  * No @Admin() guard: the global AuthGuard is enough.
  */
 @ApiTags('Protego')
@@ -59,10 +80,7 @@ export class ProtegoController {
       throw new UnauthorizedException('No credential account found');
     }
 
-    const isValid = await verifyPassword({
-      hash: account.password,
-      password: dto.password,
-    });
+    const isValid = await verifyScryptPassword(account.password, dto.password);
     if (!isValid) {
       throw new UnauthorizedException('Invalid password');
     }

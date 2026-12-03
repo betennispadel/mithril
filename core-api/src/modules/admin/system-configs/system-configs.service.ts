@@ -61,7 +61,7 @@ export class SystemConfigsService implements OnModuleInit {
       fromName: '',
     },
     protego: {
-      enabled: true,
+      enabled: false,
       timeoutMinutes: 5,
       hiddenTabTimeoutSeconds: 30,
       allowManualLock: true,
