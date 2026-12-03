@@ -3,7 +3,6 @@ import {
   Controller,
   Get,
   HttpCode,
-  Logger,
   Post,
   Req,
   UnauthorizedException,
@@ -49,8 +48,6 @@ function verifyScryptPassword(
 @ApiTags('Protego')
 @Controller('protego')
 export class ProtegoController {
-  private readonly logger = new Logger(ProtegoController.name);
-
   constructor(
     private readonly systemConfigsService: SystemConfigsService,
     @InjectRepository(Account)
@@ -70,21 +67,10 @@ export class ProtegoController {
     @Body() dto: ProtegoVerifyDto,
     @Req() req: any,
   ): Promise<{ verified: boolean }> {
-    const bodyKeys = dto ? Object.keys(dto) : [];
-    const hasPassword = !!(dto && dto.password);
-    const userId = req.user?.id ?? null;
-    this.logger.log(
-      'Verify called — body keys: ' +
-        JSON.stringify(bodyKeys) +
-        ', password present: ' +
-        hasPassword +
-        ', userId: ' +
-        userId,
-    );
-
+    const userId = req.user?.id;
     if (!userId) throw new UnauthorizedException('Not authenticated');
 
-    if (!dto || !dto.password) {
+    if (!dto?.password) {
       throw new UnauthorizedException('Password is required');
     }
 
@@ -92,19 +78,11 @@ export class ProtegoController {
       where: { user: { id: userId }, providerId: 'credential' },
     });
 
-    const hasHash = !!(account && account.password);
-    const prefix = hasHash ? account!.password!.substring(0, 20) : 'N/A';
-    this.logger.log(
-      'Account found: ' + !!account + ', has password hash: ' + hasHash + ', prefix: ' + prefix,
-    );
-
     if (!account?.password) {
       throw new UnauthorizedException('No credential account found');
     }
 
     const isValid = await verifyScryptPassword(account.password, dto.password);
-    this.logger.log('Password verification result: ' + isValid);
-
     if (!isValid) {
       throw new UnauthorizedException('Invalid password');
     }
