@@ -8,23 +8,15 @@ import {
   useRef,
   useState,
   type FormEvent,
-  type KeyboardEvent,
 } from 'react';
 import { createPortal } from 'react-dom';
 
 interface LockScreenProps {
   onUnlock: (password: string) => Promise<boolean>;
   blur?: boolean;
-  userName?: string;
-  userAvatar?: string;
 }
 
-export function LockScreen({
-  onUnlock,
-  blur = true,
-  userName,
-  userAvatar,
-}: LockScreenProps) {
+export function LockScreen({ onUnlock, blur = true }: LockScreenProps) {
   const [password, setPassword] = useState('');
   const [error, setError] = useState(false);
   const [shaking, setShaking] = useState(false);
@@ -38,7 +30,7 @@ export function LockScreen({
     return () => clearTimeout(timer);
   }, []);
 
-  // Block escape and tab-out
+  // Block escape
   useEffect(() => {
     const handleKeyDown = (e: globalThis.KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -82,17 +74,9 @@ export function LockScreen({
     });
   }, [navigate]);
 
-  // Focus trap: keep focus in the lock screen
-  const handleKeyDown = useCallback((e: KeyboardEvent) => {
-    if (e.key === 'Tab') {
-      // Allow tab between input and buttons within the form
-    }
-  }, []);
-
   return createPortal(
     <div
       className="fixed inset-0 z-[99999] flex items-center justify-center"
-      onKeyDown={handleKeyDown}
       role="dialog"
       aria-modal="true"
       aria-label="Screen locked"
@@ -120,32 +104,12 @@ export function LockScreen({
         {/* Title */}
         <div className="text-center">
           <h2 className="text-xl font-semibold tracking-tight">
-            Screen Locked
+            Session Locked
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            {userName
-              ? `${userName}, enter your password to unlock`
-              : 'Enter your password to unlock'}
+            Enter your password to continue
           </p>
         </div>
-
-        {/* User avatar */}
-        {(userName || userAvatar) && (
-          <div className="flex items-center gap-2">
-            {userAvatar ? (
-              <img
-                src={userAvatar}
-                alt=""
-                className="h-8 w-8 rounded-full object-cover grayscale"
-              />
-            ) : (
-              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-muted text-sm font-medium">
-                {userName?.charAt(0).toUpperCase() ?? '?'}
-              </div>
-            )}
-            <span className="text-sm font-medium">{userName}</span>
-          </div>
-        )}
 
         {/* Password form */}
         <form onSubmit={handleSubmit} className="flex w-full flex-col gap-3">
@@ -172,7 +136,7 @@ export function LockScreen({
 
           {error && (
             <p className="text-center text-sm text-destructive">
-              Invalid password. Try again.
+              Invalid password
             </p>
           )}
 
