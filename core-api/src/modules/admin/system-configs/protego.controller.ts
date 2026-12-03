@@ -13,8 +13,14 @@ import { Repository } from 'typeorm';
 import { scrypt } from 'node:crypto';
 import { IsString } from 'class-validator';
 import { Account } from '@/modules/auth/entities/account.entity';
+import { RedisService } from '@/services/redis/redis.service';
 import { SystemConfigsService } from './system-configs.service';
 import { ProtegoSettingsDto } from './dto/system-configs.dto';
+
+/** Max failed attempts per user within the window */
+const MAX_ATTEMPTS = 5;
+/** Rate-limit window in seconds */
+const WINDOW_SECONDS = 60;
 
 class ProtegoVerifyDto {
   @IsString()
@@ -52,6 +58,7 @@ export class ProtegoController {
     private readonly systemConfigsService: SystemConfigsService,
     @InjectRepository(Account)
     private readonly accountRepository: Repository<Account>,
+    private readonly redisService: RedisService,
   ) {}
 
   @Get('settings')
@@ -74,6 +81,18 @@ export class ProtegoController {
       throw new UnauthorizedException('Password is required');
     }
 
+    // Rate limit: max 5 attempts per minute per user
+    const rateLimitKey = `protego:attempts:${userId}`;
+    const attempts = await this.redisService.incr(rateLimitKey);
+    if (attempts === 1) {
+      await this.redisService.expire(rateLimitKey, WINDOW_SECONDS);
+    }
+    if (attempts > MAX_ATTEMPTS) {
+      throw new UnauthorizedException(
+        'Too many attempts. Please wait a moment before trying again.',
+      );
+    }
+
     const account = await this.accountRepository.findOne({
       where: { user: { id: userId }, providerId: 'credential' },
     });
@@ -86,6 +105,9 @@ export class ProtegoController {
     if (!isValid) {
       throw new UnauthorizedException('Invalid password');
     }
+
+    // Clear rate limit on success
+    await this.redisService.del(rateLimitKey);
 
     return { verified: true };
   }
