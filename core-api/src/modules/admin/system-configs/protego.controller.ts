@@ -3,6 +3,7 @@ import {
   Controller,
   Get,
   HttpCode,
+  Logger,
   Post,
   Req,
   UnauthorizedException,
@@ -11,11 +12,13 @@ import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { scrypt } from 'node:crypto';
+import { IsString } from 'class-validator';
 import { Account } from '@/modules/auth/entities/account.entity';
 import { SystemConfigsService } from './system-configs.service';
 import { ProtegoSettingsDto } from './dto/system-configs.dto';
 
 class ProtegoVerifyDto {
+  @IsString()
   password: string;
 }
 
@@ -43,13 +46,11 @@ function verifyScryptPassword(
   });
 }
 
-/**
- * Public Protego endpoints available to every authenticated user.
- * No @Admin() guard: the global AuthGuard is enough.
- */
 @ApiTags('Protego')
 @Controller('protego')
 export class ProtegoController {
+  private readonly logger = new Logger(ProtegoController.name);
+
   constructor(
     private readonly systemConfigsService: SystemConfigsService,
     @InjectRepository(Account)
@@ -69,18 +70,41 @@ export class ProtegoController {
     @Body() dto: ProtegoVerifyDto,
     @Req() req: any,
   ): Promise<{ verified: boolean }> {
-    const userId = req.user?.id;
+    const bodyKeys = dto ? Object.keys(dto) : [];
+    const hasPassword = !!(dto && dto.password);
+    const userId = req.user?.id ?? null;
+    this.logger.log(
+      'Verify called — body keys: ' +
+        JSON.stringify(bodyKeys) +
+        ', password present: ' +
+        hasPassword +
+        ', userId: ' +
+        userId,
+    );
+
     if (!userId) throw new UnauthorizedException('Not authenticated');
+
+    if (!dto || !dto.password) {
+      throw new UnauthorizedException('Password is required');
+    }
 
     const account = await this.accountRepository.findOne({
       where: { user: { id: userId }, providerId: 'credential' },
     });
+
+    const hasHash = !!(account && account.password);
+    const prefix = hasHash ? account!.password!.substring(0, 20) : 'N/A';
+    this.logger.log(
+      'Account found: ' + !!account + ', has password hash: ' + hasHash + ', prefix: ' + prefix,
+    );
 
     if (!account?.password) {
       throw new UnauthorizedException('No credential account found');
     }
 
     const isValid = await verifyScryptPassword(account.password, dto.password);
+    this.logger.log('Password verification result: ' + isValid);
+
     if (!isValid) {
       throw new UnauthorizedException('Invalid password');
     }

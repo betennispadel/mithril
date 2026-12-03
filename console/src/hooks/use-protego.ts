@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { axiosInstance } from '@/services/apis/axios-client';
 import { useIdleTimer } from './use-idle-timer';
 import { useProtegoSettings, type ProtegoSettings } from './use-protego-settings';
@@ -18,10 +18,32 @@ const FALLBACK: ProtegoSettings = {
   blurContent: true,
 };
 
+const LOCK_KEY = 'protego_locked';
+
 export function useProtego(): ProtegoState {
   const { data: settings } = useProtegoSettings();
   const s = settings ?? FALLBACK;
-  const [isLocked, setIsLocked] = useState(false);
+
+  // Persist lock state in sessionStorage so page refresh keeps the lock
+  const [isLocked, setIsLocked] = useState(() => {
+    try {
+      return sessionStorage.getItem(LOCK_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
+
+  useEffect(() => {
+    try {
+      if (isLocked) {
+        sessionStorage.setItem(LOCK_KEY, '1');
+      } else {
+        sessionStorage.removeItem(LOCK_KEY);
+      }
+    } catch {
+      // sessionStorage unavailable
+    }
+  }, [isLocked]);
 
   const handleIdle = useCallback(() => {
     setIsLocked(true);

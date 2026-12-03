@@ -32,12 +32,10 @@ COPY core-api/ ./core-api
 
 RUN pnpm --filter core-api run build && \
   pnpm deploy --legacy --filter core-api --prod /prod/core-api && \
-  mkdir -p /prod/core-api/proto && \
-  cp -r core-api/src/proto/* /prod/core-api/proto/ 2>/dev/null || true && \
-  mkdir -p /prod/core-api/resources && \
-  cp -r core-api/resources/* /prod/core-api/resources/ 2>/dev/null || true && \
-  mkdir -p /prod/core-api/public && \
-  cp -r core-api/public/* /prod/core-api/public/ 2>/dev/null || true && \
+  mkdir -p /prod/core-api/proto /prod/core-api/resources /prod/core-api/public && \
+  (cp -r core-api/src/proto/* /prod/core-api/proto/ 2>/dev/null || true) && \
+  (cp -r core-api/resources/* /prod/core-api/resources/ 2>/dev/null || true) && \
+  (cp -r core-api/public/* /prod/core-api/public/ 2>/dev/null || true) && \
   rm -rf core-api/node_modules/.cache
 
 # Production stage
