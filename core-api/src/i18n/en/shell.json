@@ -143,5 +143,5 @@
   "nav.ctiEntityGraph": "Entity Graph",
   "nav.ctiReports": "Reports",
   "nav.imperius": "Imperius (Phishing Simulation)",
-  "nav.sast": "SAST"
+  "nav.sast": "Code Vuln"
 }

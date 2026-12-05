@@ -8,8 +8,8 @@ const SemgrepPage = () => {
   const hasWorkspace = workspaces.length > 0;
   return (
     <Page
-      title="SAST — Semgrep"
-      description="Static code analysis findings from Semgrep — security vulnerabilities detected directly in source code"
+      title="Code Vuln"
+      description="Static code analysis — security vulnerabilities detected in source code"
       permission="vulnerability.read"
     >
       {hasWorkspace ? <VulnerabilitiesView /> : <CreateWorkspace />}

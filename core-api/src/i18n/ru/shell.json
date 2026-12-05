@@ -145,5 +145,5 @@
   "nav.ctiEntityGraph": "Граф сущностей",
   "nav.ctiReports": "Отчёты",
   "nav.imperius": "Imperius (Фишинг-симуляция)",
-  "nav.sast": "SAST"
+  "nav.sast": "Уязв. кода"
 }

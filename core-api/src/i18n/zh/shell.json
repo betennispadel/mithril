@@ -142,5 +142,5 @@
   "nav.ctiEntityGraph": "实体图谱",
   "nav.ctiReports": "报告",
   "nav.imperius": "Imperius (钓鱼模拟)",
-  "nav.sast": "SAST"
+  "nav.sast": "代码漏洞"
 }

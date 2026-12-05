@@ -142,5 +142,5 @@
   "nav.ctiEntityGraph": "エンティティグラフ",
   "nav.ctiReports": "レポート",
   "nav.imperius": "Imperius (フィッシング演習)",
-  "nav.sast": "SAST"
+  "nav.sast": "コード脆弱性"
 }
