@@ -393,7 +393,7 @@ export default function AgentsLandingPage({
 
             {/* Input area: rounder box and a round send button. A gradient beam
                 runs once around the box when it first appears. */}
-            <div data-tour="aistudio-input" ref={inputWrapperRef} className="relative rounded-2xl">
+            <div data-tour="aistudio-input" ref={inputWrapperRef} className="relative rounded-lg">
               {/* Above the box, out of the flow so the input stays centred */}
               <div className="absolute bottom-full left-1 mb-1 flex items-center gap-1">
                 <ProjectScopeSelect value={project} onChange={setProject} />
@@ -418,7 +418,7 @@ export default function AgentsLandingPage({
                 placeholder={previewPrompt ?? undefined}
                 value={inputText}
                 onValueChange={setInputText}
-                className="[&_[data-slot=input-group]]:rounded-2xl [&_[data-slot=input-group]]:bg-card [&_[data-slot=input-group]]:dark:bg-card [&_button[type=submit]]:rounded-full"
+                className="[&_[data-slot=input-group]]:rounded-lg [&_[data-slot=input-group]]:bg-card [&_[data-slot=input-group]]:dark:bg-card [&_button[type=submit]]:rounded-md"
               />
               <BorderBeam playKey={1} onComplete={showHalo} />
             </div>
