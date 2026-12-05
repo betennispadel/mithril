@@ -279,6 +279,8 @@ interface AppSidebarProps extends React.ComponentProps<typeof Sidebar> {
   groups?: NavGroup[];
   /** Primary menu shows the app logo; a secondary menu shows a back button in its place. */
   primary?: boolean;
+  /** Optional icon rendered before the title text. */
+  titleIcon?: React.ReactNode;
   /** Show the back button of a secondary menu. Without it, the title links to `backUrl`. */
   isBack?: boolean;
   /** Where the back button navigates to when `primary` is false. */
@@ -297,6 +299,7 @@ export function AppSidebar({
   isBack = true,
   backUrl = '/',
   title,
+  titleIcon,
   showSwitchWorkspace = true,
   children,
   ...props
@@ -352,7 +355,8 @@ export function AppSidebar({
               )
             )}
             {!primary && title && (
-              <h2 className="truncate px-2.5 pt-1 text-lg font-semibold tracking-tight text-foreground group-data-[collapsible=icon]:hidden">
+              <h2 className="flex items-center gap-2 truncate px-2.5 pt-1 text-lg font-semibold tracking-tight text-foreground group-data-[collapsible=icon]:hidden">
+                {titleIcon}
                 {isBack ? (
                   t(title)
                 ) : (

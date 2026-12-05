@@ -48,6 +48,7 @@ import {
   useAgentsControllerUpdateConversation,
   useProjectsControllerGetMany,
 } from '@/services/apis/gen/queries';
+import { MithrandirIcon } from '@/components/icons/mithrandir-icon';
 import { AppSidebar } from './menu-bar';
 import {
   sidebarGroupLabelClassName,
@@ -293,6 +294,7 @@ export function AiStudioSidebar() {
       primary={false}
       isBack={false}
       title="Mithrandir"
+      titleIcon={<MithrandirIcon className="size-5 shrink-0" />}
       showSwitchWorkspace={false}
     >
       <SidebarGroup className="p-0">
