@@ -4,7 +4,7 @@ import { DefaultMessageResponseDto } from '@/common/dtos/default-message-respons
 import { CreateToolDto } from '@/modules/tools/dto/create-tool.dto';
 import { Tool } from '@/modules/tools/entities/tools.entity';
 import { ToolsService } from '@/modules/tools/tools.service';
-import { Body, Controller, Post } from '@nestjs/common';
+import { Body, Controller, Param, Post } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { Admin } from './admin.decorator';
 import { AdminService } from './admin.service';
@@ -51,5 +51,25 @@ export class AdminController {
   @Post('tools')
   createTool(@Body() dto: CreateToolDto) {
     return this.toolsService.createTool(dto);
+  }
+
+  @Doc({
+    summary: 'Global install a tool for all workspaces',
+    description:
+      'Marks a tool as globally installed — it will appear as installed in every workspace.',
+  })
+  @Post('tools/:toolId/global-install')
+  globalInstallTool(@Param('toolId') toolId: string) {
+    return this.toolsService.globalInstallTool(toolId);
+  }
+
+  @Doc({
+    summary: 'Remove global install from a tool',
+    description:
+      'Removes the global install flag. Per-workspace installs are not affected.',
+  })
+  @Post('tools/:toolId/global-uninstall')
+  globalUninstallTool(@Param('toolId') toolId: string) {
+    return this.toolsService.globalUninstallTool(toolId);
   }
 }

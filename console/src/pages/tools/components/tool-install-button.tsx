@@ -24,6 +24,8 @@ import {
   Trash2,
 } from "lucide-react";
 import { useEffect, useState, type ComponentProps } from "react";
+import { useSession } from '@/utils/authClient';
+import { axiosInstance } from '@/services/apis/axios-client';
 import { toast } from "sonner";
 import { useT } from "@/lib/i18n-dictionary";
 
@@ -51,6 +53,8 @@ const ToolInstallButton = ({
   onConfigure,
 }: ToolInstallButtonProps) => {
   const t = useT();
+  const { data: session } = useSession();
+  const isAdmin = session?.user?.role === 'admin';
   const [isInstalled, setIsInstalled] = useState(tool.isInstalled);
   const [confirmUninstall, setConfirmUninstall] = useState(false);
 
@@ -63,22 +67,30 @@ const ToolInstallButton = ({
 
   const isBuiltIn = tool.type === ToolsControllerGetManyToolsType.built_in;
 
-  const handleInstall = () => {
-    if (!workspaceId) {
-      toast.error(t('tools.install.noWorkspace'));
+  const handleInstall = async () => {
+    setIsInstalled(true);
+
+    if (isAdmin) {
+      // Admin installs globally for all workspaces
+      try {
+        await axiosInstance.post(`/admin/tools/${tool.id}/global-install`);
+        toast.success(t('tools.install.installed'));
+        if (onInstallChange) onInstallChange();
+      } catch {
+        setIsInstalled(false);
+        toast.error(t('tools.install.installFailed'));
+      }
       return;
     }
 
-    // Optimistic: flip the state immediately; the refetch via onInstallChange
-    // reconciles with the server.
-    setIsInstalled(true);
+    if (!workspaceId) {
+      toast.error(t('tools.install.noWorkspace'));
+      setIsInstalled(false);
+      return;
+    }
 
     installToolMutation.mutate(
-      {
-        data: {
-          toolId: tool.id,
-        },
-      },
+      { data: { toolId: tool.id } },
       {
         onSuccess: () => {
           toast.success(t('tools.install.installed'));
@@ -92,22 +104,30 @@ const ToolInstallButton = ({
     );
   };
 
-  const handleUninstall = () => {
-    if (!workspaceId) {
-      toast.error(t('tools.install.noWorkspace'));
+  const handleUninstall = async () => {
+    setIsInstalled(false);
+
+    if (isAdmin) {
+      // Admin uninstalls globally
+      try {
+        await axiosInstance.post(`/admin/tools/${tool.id}/global-uninstall`);
+        toast.success(t('tools.install.removed'));
+        if (onInstallChange) onInstallChange();
+      } catch {
+        setIsInstalled(true);
+        toast.error(t('tools.install.removeFailed'));
+      }
       return;
     }
 
-    // Optimistic: flip the state immediately; the refetch via onInstallChange
-    // reconciles with the server.
-    setIsInstalled(false);
+    if (!workspaceId) {
+      toast.error(t('tools.install.noWorkspace'));
+      setIsInstalled(true);
+      return;
+    }
 
     uninstallToolMutation.mutate(
-      {
-        data: {
-          toolId: tool.id,
-        },
-      },
+      { data: { toolId: tool.id } },
       {
         onSuccess: () => {
           toast.success(t('tools.install.removed'));

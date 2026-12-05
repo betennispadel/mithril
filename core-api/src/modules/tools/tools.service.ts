@@ -319,6 +319,28 @@ export class ToolsService {
    * @param dto The uninstall tool data containing toolId and workspaceId.
    * @returns A boolean indicating success.
    */
+  /**
+   * Global install: mark a tool as installed for ALL workspaces.
+   * Only callable by admins.
+   */
+  async globalInstallTool(toolId: string): Promise<Tool> {
+    const tool = await this.toolsRepository.findOne({ where: { id: toolId } });
+    if (!tool) throw new NotFoundError(`Tool with ID "${toolId}" not found.`);
+    tool.isGlobalInstall = true;
+    return this.toolsRepository.save(tool);
+  }
+
+  /**
+   * Global uninstall: remove global install flag.
+   * Individual workspace installs are not affected.
+   */
+  async globalUninstallTool(toolId: string): Promise<Tool> {
+    const tool = await this.toolsRepository.findOne({ where: { id: toolId } });
+    if (!tool) throw new NotFoundError(`Tool with ID "${toolId}" not found.`);
+    tool.isGlobalInstall = false;
+    return this.toolsRepository.save(tool);
+  }
+
   async uninstallTool(
     dto: InstallToolDto,
     workspaceId: string,
@@ -509,7 +531,7 @@ export class ToolsService {
         const workspaceTool = installedTools.find(
           (wt) => wt.tool.id === tool.id,
         );
-        const isInstalled = !!workspaceTool?.isEnabled;
+        const isInstalled = !!workspaceTool?.isEnabled || !!tool.isGlobalInstall;
         return {
           ...tool,
           isInstalled,
@@ -649,8 +671,21 @@ export class ToolsService {
 
     const installedTools = workspaceTools.map((wt) => wt.tool);
 
-    // Combine built-in and workspace tools, ensuring no duplicates
+    // Fetch globally installed tools (admin-installed for all workspaces)
+    const globalTools = await this.toolsRepository.find({
+      where: {
+        isGlobalInstall: true,
+        ...(dto.category && { categories: hasCategory(dto.category) }),
+      },
+    });
+
+    // Combine built-in, global, and workspace tools, ensuring no duplicates
     const combinedTools = [...builtInTools];
+    globalTools.forEach((tool) => {
+      if (!combinedTools.some((t) => t.id === tool.id)) {
+        combinedTools.push(tool);
+      }
+    });
     installedTools.forEach((tool) => {
       if (!combinedTools.some((bt) => bt.id === tool.id)) {
         combinedTools.push(tool);

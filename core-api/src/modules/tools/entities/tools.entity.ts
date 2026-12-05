@@ -152,6 +152,11 @@ export class Tool {
   @ApiProperty({ required: false })
   isReady?: boolean;
 
+  /** When true, this tool is installed globally for all workspaces (set by admin). */
+  @ApiProperty({ required: false })
+  @Column({ type: 'boolean', default: false })
+  isGlobalInstall?: boolean;
+
   /** From the connector manifest: the AI agent exposes this tool as a callable tool. */
   @ApiProperty({ required: false })
   agentTool?: boolean;
