@@ -285,7 +285,7 @@ export const ChatConversation = ({
               >
                 <ConversationEmptyState
                   icon={
-                    <div className="rounded-lg bg-muted p-4 ring-1 ring-border">
+                    <div className="rounded-md bg-muted p-4 ring-1 ring-border">
                       <ShieldAlert className="size-8" />
                     </div>
                   }
@@ -426,7 +426,7 @@ export const ChatConversation = ({
                   : (placeholder ?? t('agents.chat.placeholder'))
               }
               // Same rounder box and round send button as the landing input
-              className="[&_[data-slot=input-group]]:rounded-lg [&_[data-slot=input-group]]:bg-card [&_[data-slot=input-group]]:shadow-none [&_[data-slot=input-group]]:dark:bg-card [&_button[type=submit]]:rounded-md"
+              className="[&_[data-slot=input-group]]:rounded-md [&_[data-slot=input-group]]:bg-card [&_[data-slot=input-group]]:shadow-none [&_[data-slot=input-group]]:dark:bg-card [&_button[type=submit]]:rounded-sm"
             />
           )}
         </div>

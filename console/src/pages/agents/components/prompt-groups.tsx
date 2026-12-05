@@ -94,7 +94,7 @@ export function PromptGroups({
           <motion.div
             key={active.id}
             {...fade}
-            className="overflow-hidden rounded-lg border border-border/50 bg-muted/60"
+            className="overflow-hidden rounded-md border border-border/50 bg-muted/60"
           >
             <div className="relative flex items-center py-1.5 pl-3 pr-9">
               <span className="flex items-center gap-1.5 text-sm font-medium text-foreground/80">
@@ -131,7 +131,7 @@ export function PromptGroups({
                     onMouseEnter={() => onPreview?.(prompt)}
                     onFocus={() => onPreview?.(prompt)}
                     onBlur={() => onPreview?.(null)}
-                    className="my-0.5 w-full rounded-md px-2 py-2 text-left text-sm text-foreground/70 transition-colors duration-150 hover:bg-accent/60 hover:text-foreground cursor-pointer"
+                    className="my-0.5 w-full rounded-sm px-2 py-2 text-left text-sm text-foreground/70 transition-colors duration-150 hover:bg-accent/60 hover:text-foreground cursor-pointer"
                   >
                     {prompt}
                   </button>
@@ -150,7 +150,7 @@ export function PromptGroups({
                 key={group.id}
                 type="button"
                 onClick={() => setActiveId(group.id)}
-                className="inline-flex min-w-0 items-center justify-center gap-1.5 rounded-lg border border-border/50 bg-muted/50 px-3 py-1.5 text-sm font-medium text-foreground/70 transition-colors duration-150 hover:bg-muted hover:text-foreground cursor-pointer"
+                className="inline-flex min-w-0 items-center justify-center gap-1.5 rounded-md border border-border/50 bg-muted/50 px-3 py-1.5 text-sm font-medium text-foreground/70 transition-colors duration-150 hover:bg-muted hover:text-foreground cursor-pointer"
               >
                 <group.icon className="size-4 shrink-0 text-muted-foreground" />
                 <span className="truncate">{group.label}</span>
