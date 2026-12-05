@@ -408,7 +408,7 @@ export function AiStudioSidebar() {
                   <button
                     type="button"
                     aria-label={t('shell.aiStudio.chatsActions')}
-                    className="flex size-6 items-center justify-center rounded-lg text-muted-foreground/70 transition-colors hover:cursor-pointer hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring"
+                    className="flex size-5 items-center justify-center rounded-md text-muted-foreground/60 transition-colors hover:cursor-pointer hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-sidebar-ring"
                   >
                     <MoreHorizontal className="size-4" />
                   </button>

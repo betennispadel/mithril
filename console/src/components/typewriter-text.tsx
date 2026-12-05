@@ -24,7 +24,7 @@ export default function TypewriterText({
   return (
     <p className={className}>
       {displayText}
-      <span className="ml-0.5 inline-block w-[2px] h-[1.1em] rounded-full bg-primary/70 animate-[blink_1s_step-end_infinite] align-text-bottom" />
+      <span className="ml-0.5 inline-block w-px h-[1.1em] bg-foreground/40 animate-[blink_1s_step-end_infinite] align-text-bottom" />
     </p>
   );
 }

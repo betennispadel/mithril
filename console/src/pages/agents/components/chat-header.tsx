@@ -88,7 +88,7 @@ export function ChatHeader({
       {!isMobile && (
         <div className="pointer-events-auto flex min-w-0 items-baseline gap-2">
           <h1
-            className="truncate text-sm font-bold tracking-tight"
+            className="truncate text-sm font-semibold tracking-tight text-foreground/90"
             title={displayTitle}
           >
             {displayTitle}
