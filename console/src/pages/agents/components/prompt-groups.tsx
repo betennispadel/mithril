@@ -94,10 +94,10 @@ export function PromptGroups({
           <motion.div
             key={active.id}
             {...fade}
-            className="overflow-hidden rounded-lg border bg-muted"
+            className="overflow-hidden rounded-xl border border-border/60 bg-card/90 backdrop-blur-sm shadow-lg"
           >
             <div className="relative flex items-center py-1.5 pl-3 pr-9">
-              <span className="flex items-center gap-1.5 text-sm font-medium text-foreground/90">
+              <span className="flex items-center gap-2 text-sm font-semibold text-foreground/90">
                 <active.icon className="size-4 shrink-0 text-muted-foreground" />
                 {active.label}
               </span>
@@ -105,7 +105,7 @@ export function PromptGroups({
                 type="button"
                 aria-label={t('agents.promptGroups.close')}
                 onClick={() => setActiveId(null)}
-                className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground cursor-pointer"
+                className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-muted-foreground transition-all duration-150 hover:bg-accent hover:text-foreground hover:scale-110 cursor-pointer"
               >
                 <X className="size-4" />
               </button>
@@ -131,7 +131,7 @@ export function PromptGroups({
                     onMouseEnter={() => onPreview?.(prompt)}
                     onFocus={() => onPreview?.(prompt)}
                     onBlur={() => onPreview?.(null)}
-                    className="my-0.5 w-full rounded-lg px-2 py-2 text-left text-sm text-foreground/90 transition-colors hover:bg-accent hover:text-foreground cursor-pointer"
+                    className="my-0.5 w-full rounded-lg px-3 py-2.5 text-left text-sm text-foreground/80 transition-all duration-150 hover:bg-accent hover:text-foreground hover:translate-x-0.5 cursor-pointer"
                   >
                     {prompt}
                   </button>
@@ -150,7 +150,7 @@ export function PromptGroups({
                 key={group.id}
                 type="button"
                 onClick={() => setActiveId(group.id)}
-                className="inline-flex min-w-0 items-center justify-center gap-1.5 rounded-lg border bg-muted px-3 py-1.5 text-sm font-medium text-foreground/90 transition-colors hover:bg-accent hover:text-foreground cursor-pointer"
+                className="inline-flex min-w-0 items-center justify-center gap-2 rounded-xl border border-border/60 bg-card/80 backdrop-blur-sm px-3.5 py-2 text-sm font-medium text-foreground/80 shadow-sm transition-all duration-200 hover:bg-accent hover:text-foreground hover:shadow-md hover:scale-[1.02] cursor-pointer"
               >
                 <group.icon className="size-4 shrink-0 text-muted-foreground" />
                 <span className="truncate">{group.label}</span>

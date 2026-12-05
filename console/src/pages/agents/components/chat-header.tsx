@@ -82,13 +82,13 @@ export function ChatHeader({
       className={cn(
         'pointer-events-none absolute inset-x-0 top-0 z-10 flex h-14 items-center gap-3 px-4 md:px-6',
         !isMobile &&
-          'bg-gradient-to-b from-background from-65% to-transparent',
+          'bg-gradient-to-b from-background via-background/95 from-50% via-75% to-transparent',
       )}
     >
       {!isMobile && (
         <div className="pointer-events-auto flex min-w-0 items-baseline gap-2">
           <h1
-            className="truncate text-sm font-semibold tracking-tight"
+            className="truncate text-sm font-bold tracking-tight"
             title={displayTitle}
           >
             {displayTitle}

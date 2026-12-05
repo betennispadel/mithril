@@ -318,21 +318,24 @@ export default function AgentsLandingPage({
         className="w-full md:w-2/3 lg:w-1/2 mx-auto"
         permission="agent.read"
       >
-        <div className="flex h-full flex-col items-center justify-center gap-8">
-          <div className="flex flex-col items-center gap-4 text-center">
-            <div className="rounded-full bg-muted p-4 ring-1 ring-border">
-              <Sparkles className="h-8 w-8 text-muted-foreground" />
+        <div className="flex h-full flex-col items-center justify-center gap-10">
+          <div className="flex flex-col items-center gap-5 text-center">
+            <div className="relative">
+              <div className="absolute -inset-3 rounded-full bg-primary/10 blur-xl" />
+              <div className="relative rounded-2xl bg-gradient-to-br from-primary/20 to-primary/5 p-5 ring-1 ring-primary/20 shadow-lg">
+                <Sparkles className="h-8 w-8 text-primary" />
+              </div>
             </div>
-            <div className="space-y-1.5">
-              <h2 className="text-xl font-semibold text-foreground">
+            <div className="space-y-2">
+              <h2 className="text-2xl font-bold tracking-tight text-foreground">
                 {t('agents.landing.connectTitle')}
               </h2>
-              <p className="text-sm text-muted-foreground max-w-sm">
+              <p className="text-sm leading-relaxed text-muted-foreground max-w-md">
                 {t('agents.landing.connectDescription')}
               </p>
             </div>
           </div>
-          <Button variant="outline" onClick={() => openSettings('provider')}>
+          <Button variant="default" size="lg" className="rounded-xl px-6 shadow-md" onClick={() => openSettings('provider')}>
             <Plus className="h-4 w-4" />
             {t('agents.landing.connect')}
           </Button>
@@ -363,13 +366,13 @@ export default function AgentsLandingPage({
               layers cross-fade. */}
           <div
             className={cn(
-              'absolute inset-0 bg-[radial-gradient(50%_50%_at_50%_45%,rgba(59,130,246,0.14),transparent)] transition-opacity duration-700 dark:bg-[radial-gradient(50%_50%_at_50%_45%,rgba(37,99,235,0.3),transparent)]',
+              'absolute inset-0 bg-[radial-gradient(60%_55%_at_50%_42%,rgba(59,130,246,0.12),rgba(99,102,241,0.06),transparent)] transition-opacity duration-700 dark:bg-[radial-gradient(60%_55%_at_50%_42%,rgba(37,99,235,0.25),rgba(99,102,241,0.12),transparent)]',
               isAgentMode && 'opacity-0',
             )}
           />
           <div
             className={cn(
-              'absolute inset-0 bg-[radial-gradient(50%_50%_at_50%_45%,rgba(251,146,60,0.16),transparent)] transition-opacity duration-700 dark:bg-[radial-gradient(50%_50%_at_50%_45%,rgba(251,146,60,0.22),transparent)]',
+              'absolute inset-0 bg-[radial-gradient(60%_55%_at_50%_42%,rgba(251,146,60,0.14),rgba(245,158,11,0.06),transparent)] transition-opacity duration-700 dark:bg-[radial-gradient(60%_55%_at_50%_42%,rgba(251,146,60,0.20),rgba(245,158,11,0.08),transparent)]',
               !isAgentMode && 'opacity-0',
             )}
           />
@@ -387,13 +390,13 @@ export default function AgentsLandingPage({
             <div className="absolute inset-x-0 bottom-full mb-12 flex flex-col items-center gap-3 text-center">
               <TypewriterText
                 texts={starters}
-                className="hidden sm:inline text-xl font-medium text-foreground max-w-lg"
+                className="hidden sm:inline text-2xl font-semibold tracking-tight text-foreground/90 max-w-lg"
               />
             </div>
 
             {/* Input area: rounder box and a round send button. A gradient beam
                 runs once around the box when it first appears. */}
-            <div data-tour="aistudio-input" ref={inputWrapperRef} className="relative rounded-2xl">
+            <div data-tour="aistudio-input" ref={inputWrapperRef} className="relative rounded-2xl shadow-sm">
               {/* Above the box, out of the flow so the input stays centred */}
               <div className="absolute bottom-full left-1 mb-1 flex items-center gap-1">
                 <ProjectScopeSelect value={project} onChange={setProject} />
