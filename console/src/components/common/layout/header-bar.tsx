@@ -8,6 +8,7 @@ import { SidebarTrigger, useSidebar } from '@/components/ui/sidebar';
 import { useWorkspaceSelector } from '@/hooks/useWorkspaceSelector';
 import { CommandPalette } from '../../common/command-palette';
 import { ThemeSwitch } from '@/components/ui/theme-switch-icon';
+import { LanguageSwitch } from '@/components/ui/language-switch';
 import { cn } from '@/lib/utils';
 import { useEffect, useRef, type RefObject } from 'react';
 
@@ -75,6 +76,7 @@ export function HeaderBar({ className }: HeaderBarProps) {
           <div className="flex items-center gap-1">
             <AiChatPanelToggle />
             <ThemeSwitch />
+            <LanguageSwitch />
             <NotificationBell />
           </div>
         </div>
