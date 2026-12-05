@@ -11,11 +11,14 @@ import { ReportGenerateProcessor, ReportScheduleProcessor } from './report.proce
 import { AttackSurfaceQueryModule } from '@/modules/attack-surface-query/attack-surface-query.module';
 import { ArtifactsModule } from '../artifacts/artifacts.module';
 import { StorageModule } from '../storage/storage.module';
+import { CtiTarget } from '@/modules/cti/entities/cti-target.entity';
+import { CtiAsset } from '@/modules/cti/entities/cti-asset.entity';
+import { CtiReportService } from './templates/builtin/query/cti-report.service';
 
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([Report, ReportSchedule]),
+    TypeOrmModule.forFeature([Report, ReportSchedule, CtiTarget, CtiAsset]),
     BullModule.registerQueue(
       { name: BullMQName.REPORT_GENERATE, defaultJobOptions: { attempts: 1, removeOnComplete: 100, removeOnFail: 100 } },
       { name: BullMQName.REPORT_SCHEDULE, defaultJobOptions: { attempts: 1, removeOnComplete: 100, removeOnFail: 100 } },
@@ -25,6 +28,6 @@ import { StorageModule } from '../storage/storage.module';
     StorageModule,
   ],
   controllers: [ReportsController],
-  providers: [ReportsService, ReportRunner, ReportGenerateProcessor, ReportScheduleProcessor],
+  providers: [ReportsService, ReportRunner, ReportGenerateProcessor, ReportScheduleProcessor, CtiReportService],
 })
 export class ReportsModule {}

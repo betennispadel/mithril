@@ -130,5 +130,17 @@
   "workspace.invite": "멤버 초대",
   "workspace.add": "워크스페이스 추가",
   "workspace.all": "모든 워크스페이스",
-  "github.open": "GitHub 저장소 열기"
+  "github.open": "GitHub 저장소 열기",
+  "nav.threatIntelligence": "위협 인텔리전스",
+  "nav.ctiDashboard": "대시보드",
+  "nav.ctiTargets": "대상",
+  "nav.ctiAssets": "자산",
+  "nav.ctiInvestigations": "조사",
+  "nav.ctiFindings": "발견사항",
+  "nav.ctiActors": "공격자",
+  "nav.ctiMonitors": "모니터",
+  "nav.ctiEntityGraph": "엔티티 그래프",
+  "nav.ctiReports": "보고서",
+  "nav.imperius": "Imperius",
+  "nav.sast": "SAST"
 }

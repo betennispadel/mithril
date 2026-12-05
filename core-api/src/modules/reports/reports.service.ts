@@ -30,6 +30,7 @@ import { BUILTIN_TEMPLATES } from './templates/registry';
 import type { ReportOptions } from './templates/shared/asq-filters';
 import type { BuiltinTemplate } from './templates/template.types';
 import { AsqSavedQueriesService } from '@/modules/attack-surface-query/asq-saved-queries.service';
+import { CtiReportService } from './templates/builtin/query/cti-report.service';
 import type { QueryScope } from '@/modules/attack-surface-query/domain/query.types';
 import { AsqError } from '@/modules/attack-surface-query/domain/query-errors';
 import { DomainError, ForbiddenError, NotFoundError } from '@/common/errors/domain.errors';
@@ -48,7 +49,7 @@ function toReportOptions(options: PreviewOptions = {}): ReportOptions {
   };
 }
 
-type BuiltinType = 'SUMMARY' | 'VULNERABILITY';
+type BuiltinType = 'SUMMARY' | 'VULNERABILITY' | 'CTI';
 
 /** Payload of a REPORT_GENERATE job: the member as they were when they asked. */
 export interface ReportJob {
@@ -90,6 +91,7 @@ export class ReportsService implements OnApplicationBootstrap {
     private readonly folders: ArtifactFoldersService,
     private readonly runner: ReportRunner,
     private readonly savedQueries: AsqSavedQueriesService,
+    private readonly ctiReportService: CtiReportService,
     private readonly workspaces: WorkspacesService,
     private readonly eventBridge: EventBridgeService,
     @InjectQueue(BullMQName.REPORT_GENERATE)
@@ -313,13 +315,28 @@ export class ReportsService implements OnApplicationBootstrap {
   async generateReport(
     scope: QueryScope,
     userId: string,
-    type: 'SUMMARY' | 'VULNERABILITY' = 'SUMMARY',
+    type: 'SUMMARY' | 'VULNERABILITY' | 'CTI' = 'SUMMARY',
     options: ReportOptions = {},
   ): Promise<{ filePath: string; fileName: string }> {
-    const pdfBuffer = await (type === 'VULNERABILITY'
-      ? this.render(BUILTIN_TEMPLATES.vulnerability, scope, options)
-      : this.render(BUILTIN_TEMPLATES.summary, scope, options));
+    let pdfBuffer: Buffer;
+    if (type === 'CTI') {
+      pdfBuffer = await this.generateCtiPdf(scope.workspaceId, options);
+    } else {
+      pdfBuffer = await (type === 'VULNERABILITY'
+        ? this.render(BUILTIN_TEMPLATES.vulnerability, scope, options)
+        : this.render(BUILTIN_TEMPLATES.summary, scope, options));
+    }
     return this.store(scope.workspaceId, userId, type, pdfBuffer);
+  }
+
+  /** Generate a CTI report PDF using the dedicated CTI report service. */
+  private async generateCtiPdf(workspaceId: string, options: ReportOptions = {}): Promise<Buffer> {
+    const data = await this.ctiReportService.getCtiReportData(workspaceId, options);
+    const { CtiReportDocument: CtiDocument } = await import('./templates/builtin/cti/CtiDocument');
+    return renderTemplatePdf({ Document: CtiDocument }, {
+      ...data,
+      logoBase64: this.logoBase64 ?? undefined,
+    });
   }
 
   /** Renders a saved attack surface query as a PDF (one table per query), run as the caller. */

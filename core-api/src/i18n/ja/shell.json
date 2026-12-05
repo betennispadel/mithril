@@ -130,5 +130,17 @@
   "workspace.invite": "メンバーを招待",
   "workspace.add": "ワークスペースを追加",
   "workspace.all": "すべてのワークスペース",
-  "github.open": "GitHub リポジトリを開く"
+  "github.open": "GitHub リポジトリを開く",
+  "nav.threatIntelligence": "脅威インテリジェンス",
+  "nav.ctiDashboard": "ダッシュボード",
+  "nav.ctiTargets": "ターゲット",
+  "nav.ctiAssets": "アセット",
+  "nav.ctiInvestigations": "調査",
+  "nav.ctiFindings": "検出結果",
+  "nav.ctiActors": "アクター",
+  "nav.ctiMonitors": "モニター",
+  "nav.ctiEntityGraph": "エンティティグラフ",
+  "nav.ctiReports": "レポート",
+  "nav.imperius": "Imperius",
+  "nav.sast": "SAST"
 }

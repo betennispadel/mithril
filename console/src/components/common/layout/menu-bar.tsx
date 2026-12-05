@@ -30,21 +30,31 @@ import { cn } from '@/lib/utils';
 import { useSession } from '@/utils/authClient';
 import {
   ArrowLeft,
+  Bell,
   Bug,
   ChevronDown,
   CircleDot,
   CirclePlay,
   CloudCheck,
   Cpu,
+  Crosshair,
   FileChartPie,
+  FileCode,
+  FileText,
+  Fish,
   FolderKanban,
+  GitBranch,
   LayoutDashboard,
+  Network,
   Plug,
   Plus,
   Puzzle,
+  Search,
   Server,
+  Shield,
   Sparkles,
   Target,
+  Users,
 } from 'lucide-react';
 import { MithrandirIcon } from '@/components/icons/mithrandir-icon';
 import { NavUser } from '../../ui/nav-user';
@@ -64,6 +74,8 @@ interface SubMenuItem {
   isNew?: boolean;
   /** Permission key required to see this item (e.g. 'target.read'). Omit to always show. */
   permission?: string;
+  /** Role(s) required to see this item. Omit to show for all roles. */
+  roles?: string[];
 }
 
 export interface NavGroup {
@@ -89,7 +101,7 @@ export const menu: NavGroup[] = [
       },
       {
         title: 'shell.nav.aiStudio',
-        icon: <Sparkles />,
+        icon: <MithrandirIcon className="size-4" />,
         url: '/aistudio',
         permission: 'agent.read',
       },
@@ -146,6 +158,84 @@ export const menu: NavGroup[] = [
         url: '/reports',
         permission: 'report.read',
       },
+      {
+        title: 'shell.nav.sast',
+        icon: <FileCode />,
+        url: '/sast',
+        permission: 'vulnerability.read',
+      },
+      {
+        title: 'shell.nav.imperius',
+        icon: <Fish />,
+        url: '/phishing',
+        isNew: true,
+      },
+    ],
+  },
+  {
+    title: 'shell.nav.threatIntelligence',
+    url: '#',
+    items: [
+      {
+        title: 'shell.nav.ctiDashboard',
+        icon: <Shield />,
+        url: '/cti/dashboard',
+        isNew: true,
+        permission: 'vulnerability.read',
+      },
+      {
+        title: 'shell.nav.ctiTargets',
+        icon: <Crosshair />,
+        url: '/cti',
+        isNew: true,
+        permission: 'vulnerability.read',
+      },
+      {
+        title: 'shell.nav.ctiAssets',
+        icon: <Network />,
+        url: '/cti/assets',
+        isNew: true,
+        permission: 'vulnerability.read',
+      },
+      {
+        title: 'shell.nav.ctiInvestigations',
+        icon: <Search />,
+        url: '/cti/investigations',
+        isNew: true,
+        permission: 'vulnerability.read',
+      },
+      {
+        title: 'shell.nav.ctiFindings',
+        icon: <FileText />,
+        url: '/cti/findings',
+        permission: 'vulnerability.read',
+      },
+      {
+        title: 'shell.nav.ctiActors',
+        icon: <Users />,
+        url: '/cti/actors',
+        permission: 'vulnerability.read',
+      },
+      {
+        title: 'shell.nav.ctiMonitors',
+        icon: <Bell />,
+        url: '/cti/monitors',
+        permission: 'vulnerability.read',
+      },
+      {
+        title: 'shell.nav.ctiEntityGraph',
+        icon: <GitBranch />,
+        url: '/cti/graph',
+        isNew: true,
+        permission: 'vulnerability.read',
+      },
+      {
+        title: 'shell.nav.ctiReports',
+        icon: <FileChartPie />,
+        url: '/cti/reports',
+        isNew: true,
+        permission: 'vulnerability.read',
+      },
     ],
   },
 
@@ -157,6 +247,7 @@ export const menu: NavGroup[] = [
         title: 'shell.nav.tools',
         icon: <Cpu />,
         url: '/tools',
+        roles: ['admin'],
       },
       {
         title: 'shell.nav.integrations',

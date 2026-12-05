@@ -130,5 +130,17 @@
   "workspace.invite": "Mời thành viên",
   "workspace.add": "Thêm workspace",
   "workspace.all": "Tất cả workspace",
-  "github.open": "Mở kho GitHub"
+  "github.open": "Mở kho GitHub",
+  "nav.threatIntelligence": "Tình báo Mối đe dọa",
+  "nav.ctiDashboard": "Bảng điều khiển",
+  "nav.ctiTargets": "Mục tiêu",
+  "nav.ctiAssets": "Tài sản",
+  "nav.ctiInvestigations": "Điều tra",
+  "nav.ctiFindings": "Phát hiện",
+  "nav.ctiActors": "Tác nhân",
+  "nav.ctiMonitors": "Giám sát",
+  "nav.ctiEntityGraph": "Đồ thị Thực thể",
+  "nav.ctiReports": "Báo cáo",
+  "nav.imperius": "Imperius",
+  "nav.sast": "SAST"
 }

@@ -131,5 +131,17 @@
   "workspace.invite": "Invite members",
   "workspace.add": "Add workspace",
   "workspace.all": "All workspaces",
-  "github.open": "Open GitHub repository"
+  "github.open": "Open GitHub repository",
+  "nav.threatIntelligence": "Threat Intelligence",
+  "nav.ctiDashboard": "Dashboard",
+  "nav.ctiTargets": "Targets",
+  "nav.ctiAssets": "Assets",
+  "nav.ctiInvestigations": "Investigations",
+  "nav.ctiFindings": "Findings",
+  "nav.ctiActors": "Actors",
+  "nav.ctiMonitors": "Monitors",
+  "nav.ctiEntityGraph": "Entity Graph",
+  "nav.ctiReports": "Reports",
+  "nav.imperius": "Imperius",
+  "nav.sast": "SAST"
 }

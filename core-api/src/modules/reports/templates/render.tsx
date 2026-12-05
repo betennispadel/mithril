@@ -14,7 +14,7 @@ export async function renderTemplatePdf<D>(
     <Document
       data={{
         ...data,
-        systemName: 'Open Attack Surface Management',
+        systemName: 'Mithril Security Platform',
         classification: 'Strictly Confidential',
       }}
     />,

@@ -2,7 +2,7 @@ import type React from 'react';
 import type { QueryBatchInput } from '@/modules/attack-surface-query/domain/query.schema';
 import type { QueryBatchResult } from '@/modules/attack-surface-query/domain/query.types';
 
-export type TemplateId = 'summary' | 'vulnerability' | 'query';
+export type TemplateId = 'summary' | 'vulnerability' | 'query' | 'cti';
 
 export interface TemplateContext<O> {
   workspaceName: string;
@@ -22,7 +22,7 @@ export type MappedData<D> = Omit<D, 'systemName' | 'classification'>;
 
 export interface BuiltinTemplate<O, D> {
   id: TemplateId;
-  reportType: 'SUMMARY' | 'VULNERABILITY' | 'QUERY';
+  reportType: 'SUMMARY' | 'VULNERABILITY' | 'QUERY' | 'CTI';
   queries(options: O, now: Date): QueryBatchInput[];
   toData(results: QueryBatchResult[], ctx: TemplateContext<O>): D;
   Document: React.FC<{ data: D & RenderExtras }>;

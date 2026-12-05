@@ -133,5 +133,17 @@
   "workspace.invite": "Пригласить участников",
   "workspace.add": "Добавить рабочее пространство",
   "workspace.all": "Все рабочие пространства",
-  "github.open": "Открыть репозиторий GitHub"
+  "github.open": "Открыть репозиторий GitHub",
+  "nav.threatIntelligence": "Анализ угроз",
+  "nav.ctiDashboard": "Панель",
+  "nav.ctiTargets": "Цели",
+  "nav.ctiAssets": "Активы",
+  "nav.ctiInvestigations": "Расследования",
+  "nav.ctiFindings": "Находки",
+  "nav.ctiActors": "Акторы",
+  "nav.ctiMonitors": "Мониторы",
+  "nav.ctiEntityGraph": "Граф сущностей",
+  "nav.ctiReports": "Отчёты",
+  "nav.imperius": "Imperius",
+  "nav.sast": "SAST"
 }

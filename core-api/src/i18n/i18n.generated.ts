@@ -3653,6 +3653,18 @@ export type I18nTranslations = {
         "nav.integrations": string;
         "nav.workers": string;
         "nav.jobsRegistry": string;
+        "nav.threatIntelligence": string;
+        "nav.ctiDashboard": string;
+        "nav.ctiTargets": string;
+        "nav.ctiAssets": string;
+        "nav.ctiInvestigations": string;
+        "nav.ctiFindings": string;
+        "nav.ctiActors": string;
+        "nav.ctiMonitors": string;
+        "nav.ctiEntityGraph": string;
+        "nav.ctiReports": string;
+        "nav.imperius": string;
+        "nav.sast": string;
         "create.target": string;
         "create.project": string;
         "create.connectWorker": string;
