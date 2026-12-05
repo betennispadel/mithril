@@ -69,7 +69,7 @@
   "installConfirm.workspaceText": "{tool} will be installed into workspace {workspace}.",
   "installConfirm.about": "About",
   "installConfirm.dataShared": "Data shared with this tool",
-  "installConfirm.dataSharedText": "Each time it runs, {tool} receives the following inputs from OASM.",
+  "installConfirm.dataSharedText": "Each time it runs, {tool} receives the following inputs from Mithril.",
   "installConfirm.required": "Required",
   "installConfirm.control": "You are always in control",
   "installConfirm.controlText": "You can uninstall {tool} from its tool page at any time.",

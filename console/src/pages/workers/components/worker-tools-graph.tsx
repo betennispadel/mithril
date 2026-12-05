@@ -69,7 +69,7 @@ const LABEL_CLASS = 'mt-1.5 line-clamp-2 w-full text-center text-xs font-medium'
  * child of the tool above them. */
 const JOB_CIRCLE_SIZE = 40;
 const NODE_WIDTH = 92;
-/** Wider than a tool node because `OASM Platform` is fixed copy, not a
+/** Wider than a tool node because `Mithril Platform` is fixed copy, not a
  * data-driven name: it needs ~86px at `text-xs` and must not ellipsise. */
 const HUB_WIDTH = 112;
 /** Same width as a tool node: the worker tier is no longer a chip, so it lines
@@ -91,7 +91,7 @@ const WORKER_HEIGHT = CIRCLE_SIZE + ICON_LABEL_GAP + LABEL_HEIGHT;
 const JOB_NODE_HEIGHT = JOB_CIRCLE_SIZE + ICON_LABEL_GAP + LABEL_HEIGHT + 8;
 /** Horizontal gap between neighbours in a row. */
 const COL_GAP = 16;
-/** Vertical gap between tiers (OASM -> worker -> tool). */
+/** Vertical gap between tiers (Mithril -> worker -> tool). */
 const TIER_GAP = 36;
 /** Drop between the outer jobs of a fan and the one sitting directly under its
  * tool. The fan is a shallow arc rather than a row: same cross-axis spacing, but
@@ -109,7 +109,7 @@ const ROW_GAP = 40;
 const MAX_COLS = 10;
 
 /** Vertical origin of each tier. The chain is what the diagram documents:
- * OASM (platform backend) -> worker -> connected tools -> the job each tool is
+ * Mithril (platform backend) -> worker -> connected tools -> the job each tool is
  * running right now. */
 const HUB_Y = 0;
 const WORKER_Y = HUB_HEIGHT + TIER_GAP;
@@ -167,9 +167,9 @@ function jobPosition(
   };
 }
 
-/** Deterministic four-tier chain: OASM at the top, the worker beneath it, the
+/** Deterministic four-tier chain: Mithril at the top, the worker beneath it, the
  * tool nodes wrapped into centred rows, and under each tool the job nodes for
- * the work it is running right now. Wires run job -> tool -> worker -> OASM, so
+ * the work it is running right now. Wires run job -> tool -> worker -> Mithril, so
  * nothing connects to the platform directly. No auto-layout library — every
  * position is arithmetic on the index, so the diagram is stable across renders.
  *
@@ -219,7 +219,7 @@ function buildGraph(
 
   // The single platform link. Every other edge terminates at the worker.
   // Both edges use the same `flow` type: this one is vertically aligned with
-  // the OASM node, so the orthogonal router collapses it to a straight spine
+  // the Mithril node, so the orthogonal router collapses it to a straight spine
   // on its own — consistency without a special case.
   const edges: Edge[] = [
     {
@@ -308,7 +308,7 @@ function buildGraph(
         target: 'worker',
         sourceHandle: 's-center',
         targetHandle: 't-center',
-        // Soft curve, unlike the stepped worker -> OASM spine: a row of tools
+        // Soft curve, unlike the stepped worker -> Mithril spine: a row of tools
         // converging on one chip reads as a fan, and bends are for the trunk.
         // The dash animation (`graph-edge-flow`, styled in index.css) is shared
         // by both types.
@@ -368,7 +368,7 @@ function buildGraph(
  * The `position` prop is not cosmetic for stepped edges: `getSmoothStepPath`
  * derives its elbow direction from the handle side, so each handle is declared
  * on the side its wire actually leaves. In this stack every wire travels
- * upward — tools -> worker -> OASM — so uniformly a source exits `Top` and a
+ * upward — tools -> worker -> Mithril — so uniformly a source exits `Top` and a
  * target is met from `Bottom`. One convention covers all three tiers. */
 function CenterHandles() {
   const style = { left: '50%', top: '50%', transform: 'translate(-50%, -50%)' };
@@ -395,7 +395,7 @@ function CenterHandles() {
 
 /** Tier 1 — the platform backend. Same family as the tool nodes below it (a
  * circular framed mark with the label beneath) so the three tiers read as one
- * chain, with the circle one size up to mark it as the root. The `OASM
+ * chain, with the circle one size up to mark it as the root. The `Mithril
  * Platform` label replaces the old `Platform` badge — saying it once beats
  * saying it twice.
  *
@@ -589,7 +589,7 @@ function EdgeLayers({
   );
 }
 
-/** Stepped edge whose dashes march one way: OASM <-> worker.
+/** Stepped edge whose dashes march one way: Mithril <-> worker.
  *
  * `type: 'straight'` was replaced because the user asked for bent (`gấp khúc`)
  * connectors. `smoothstep` with `borderRadius: 0` gives hard 90-degree corners
@@ -597,7 +597,7 @@ function EdgeLayers({
  * orthogonal router instead of a hand-rolled path.
  *
  * The dash layer walks toward the edge target. Every edge here is declared
- * source -> target along the chain — tool -> worker, worker -> OASM — and both
+ * source -> target along the chain — tool -> worker, worker -> Mithril — and both
  * endpoints anchor at the node centre via `CenterHandles`, so "toward the
  * target" reads as flowing away from the platform on every wire. */
 function FlowEdge({
@@ -660,7 +660,7 @@ const nodeTypes = {
   job: JobNodeComponent,
 };
 
-/** The platform chain for a worker's connected tools: OASM on top, the worker
+/** The platform chain for a worker's connected tools: Mithril on top, the worker
  * in the middle, tools wrapped into rows beneath it. The caller supplies the
  * tool list only — the tool count is page furniture, not diagram data. */
 export function WorkerToolsGraph({

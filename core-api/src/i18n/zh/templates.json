@@ -1,7 +1,7 @@
 {
   "storageFull": "工作区存储空间已满",
   "manageFiles": "管理文件",
-  "aiGen.title": "使用 OASM AI Studio 编写模板",
+  "aiGen.title": "使用 Mithril AI Studio 编写模板",
   "aiGen.label": "AI 生成",
   "actions.upload": "上传",
   "actions.new": "新建",

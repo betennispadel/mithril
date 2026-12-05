@@ -69,7 +69,7 @@
   "installConfirm.workspaceText": "{tool} 将安装到工作区 {workspace}。",
   "installConfirm.about": "简介",
   "installConfirm.dataShared": "与此工具共享的数据",
-  "installConfirm.dataSharedText": "每次运行时，{tool} 都会从 OASM 接收以下输入。",
+  "installConfirm.dataSharedText": "每次运行时，{tool} 都会从 Mithril 接收以下输入。",
   "installConfirm.required": "必填",
   "installConfirm.control": "一切由你掌控",
   "installConfirm.controlText": "你可以随时在工具页面卸载 {tool}。",

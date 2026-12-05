@@ -69,7 +69,7 @@
   "installConfirm.workspaceText": "{tool} sẽ được cài vào workspace {workspace}.",
   "installConfirm.about": "Giới thiệu",
   "installConfirm.dataShared": "Dữ liệu chia sẻ với công cụ này",
-  "installConfirm.dataSharedText": "Mỗi lần chạy, {tool} nhận các đầu vào sau từ OASM.",
+  "installConfirm.dataSharedText": "Mỗi lần chạy, {tool} nhận các đầu vào sau từ Mithril.",
   "installConfirm.required": "Bắt buộc",
   "installConfirm.control": "Bạn luôn nắm quyền kiểm soát",
   "installConfirm.controlText": "Bạn có thể gỡ {tool} trong trang công cụ của nó bất cứ lúc nào.",

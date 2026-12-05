@@ -69,7 +69,7 @@
   "installConfirm.workspaceText": "{tool} verrà installato nel workspace {workspace}.",
   "installConfirm.about": "Informazioni",
   "installConfirm.dataShared": "Dati condivisi con questo strumento",
-  "installConfirm.dataSharedText": "A ogni esecuzione, {tool} riceve i seguenti input da OASM.",
+  "installConfirm.dataSharedText": "A ogni esecuzione, {tool} riceve i seguenti input da Mithril.",
   "installConfirm.required": "Obbligatorio",
   "installConfirm.control": "Hai sempre il controllo",
   "installConfirm.controlText": "Puoi disinstallare {tool} dalla sua pagina in qualsiasi momento.",

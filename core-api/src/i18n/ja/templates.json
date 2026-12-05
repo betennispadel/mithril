@@ -1,7 +1,7 @@
 {
   "storageFull": "ワークスペースのストレージがいっぱいです",
   "manageFiles": "ファイルを管理",
-  "aiGen.title": "OASM AI Studio でテンプレートを作成",
+  "aiGen.title": "Mithril AI Studio でテンプレートを作成",
   "aiGen.label": "AI 生成",
   "actions.upload": "アップロード",
   "actions.new": "新規",

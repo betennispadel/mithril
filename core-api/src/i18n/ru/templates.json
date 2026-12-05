@@ -1,7 +1,7 @@
 {
   "storageFull": "Хранилище рабочего пространства заполнено",
   "manageFiles": "Управление файлами",
-  "aiGen.title": "Написать шаблон в OASM AI Studio",
+  "aiGen.title": "Написать шаблон в Mithril AI Studio",
   "aiGen.label": "Создать с ИИ",
   "actions.upload": "Загрузить",
   "actions.new": "Новый",

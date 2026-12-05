@@ -1,7 +1,7 @@
 {
   "storageFull": "El almacenamiento del workspace está lleno",
   "manageFiles": "Gestionar archivos",
-  "aiGen.title": "Escribe una plantilla con OASM AI Studio",
+  "aiGen.title": "Escribe una plantilla con Mithril AI Studio",
   "aiGen.label": "Generar con IA",
   "actions.upload": "Subir",
   "actions.new": "Nueva",

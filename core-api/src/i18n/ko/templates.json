@@ -1,7 +1,7 @@
 {
   "storageFull": "워크스페이스 저장 공간이 가득 찼습니다",
   "manageFiles": "파일 관리",
-  "aiGen.title": "OASM AI Studio로 템플릿 작성",
+  "aiGen.title": "Mithril AI Studio로 템플릿 작성",
   "aiGen.label": "AI 생성",
   "actions.upload": "업로드",
   "actions.new": "새로 만들기",
