@@ -375,7 +375,7 @@ export class ReportsService implements OnApplicationBootstrap {
   private async store(
     workspaceId: string,
     userId: string,
-    type: 'SUMMARY' | 'VULNERABILITY' | 'QUERY',
+    type: 'SUMMARY' | 'VULNERABILITY' | 'QUERY' | 'CTI',
     pdfBuffer: Buffer,
     title?: string,
   ): Promise<{ filePath: string; fileName: string }> {
