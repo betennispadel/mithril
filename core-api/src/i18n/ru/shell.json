@@ -144,6 +144,6 @@
   "nav.ctiMonitors": "Мониторы",
   "nav.ctiEntityGraph": "Граф сущностей",
   "nav.ctiReports": "Отчёты",
-  "nav.imperius": "Imperius",
+  "nav.imperius": "Imperius (Фишинг-симуляция)",
   "nav.sast": "SAST"
 }

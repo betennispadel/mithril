@@ -142,6 +142,6 @@
   "nav.ctiMonitors": "Monitores",
   "nav.ctiEntityGraph": "Grafo de Entidades",
   "nav.ctiReports": "Informes",
-  "nav.imperius": "Imperius",
+  "nav.imperius": "Imperius (Simulación de Phishing)",
   "nav.sast": "SAST"
 }

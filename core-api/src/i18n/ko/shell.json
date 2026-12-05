@@ -141,6 +141,6 @@
   "nav.ctiMonitors": "모니터",
   "nav.ctiEntityGraph": "엔티티 그래프",
   "nav.ctiReports": "보고서",
-  "nav.imperius": "Imperius",
+  "nav.imperius": "Imperius (피싱 시뮬레이션)",
   "nav.sast": "SAST"
 }
