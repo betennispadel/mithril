@@ -5,12 +5,7 @@ import {
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
   DropdownMenuSeparator,
-  DropdownMenuSub,
-  DropdownMenuSubContent,
-  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import {
@@ -19,29 +14,15 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from '@/components/ui/sidebar';
-import { OpenLink } from '@/components/ui/open-link';
-import { useBugReportUrl } from '@/hooks/use-bug-report-url';
-import { saveAccountLanguage } from '@/lib/account-language';
-import {
-  nativeName,
-  prefetchLanguages,
-  useSupportedLanguages,
-  useT,
-} from '@/lib/i18n-dictionary';
+import { useT } from '@/lib/i18n-dictionary';
 import { isAdminUser } from '@/modules/admin/utils';
-import { useRootControllerGetMetadata } from '@/services/apis/gen/queries';
 import {
   authClient,
   markVoluntaryLogout,
   type User,
 } from '@/utils/authClient';
-import { useLanguage } from '@/utils/languageState';
-import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import {
-  BookOpen,
-  Bug,
-  Languages,
   Lock,
   LogOut,
   Settings,
@@ -54,57 +35,11 @@ interface NavUserProps {
   dropdownSide?: 'top' | 'bottom' | 'left' | 'right';
 }
 
-function LanguageMenu() {
-  const t = useT();
-  const lang = useLanguage();
-  const queryClient = useQueryClient();
-  const { data: languages } = useSupportedLanguages();
-  const options = languages?.length ? languages : [lang];
-
-  const select = (code: string) => {
-    // Let the menu start closing before the page re-renders in the new language.
-    requestAnimationFrame(() => {
-      void saveAccountLanguage(code).then(() =>
-        // Only notifications are rendered server-side in the request language.
-        queryClient.invalidateQueries({
-          predicate: (q) =>
-            String(q.queryKey[0]).startsWith('/api/notifications'),
-        }),
-      );
-    });
-  };
-
-  return (
-    <DropdownMenuSub
-      onOpenChange={(open) => open && prefetchLanguages(options)}
-    >
-      <DropdownMenuSubTrigger>
-        <Languages />
-        <span className="flex-1">{t('ui.userMenu.language')}</span>
-        <span className="text-muted-foreground text-xs">
-          {nativeName(lang)}
-        </span>
-      </DropdownMenuSubTrigger>
-      <DropdownMenuSubContent className="min-w-40">
-        <DropdownMenuRadioGroup value={lang} onValueChange={select}>
-          {options.map((code) => (
-            <DropdownMenuRadioItem key={code} value={code} lang={code}>
-              {nativeName(code)}
-            </DropdownMenuRadioItem>
-          ))}
-        </DropdownMenuRadioGroup>
-      </DropdownMenuSubContent>
-    </DropdownMenuSub>
-  );
-}
-
 export function NavUser({ isOnlyAvatar = false, dropdownSide }: NavUserProps) {
   const { isMobile } = useSidebar();
   const { useSession, signOut } = authClient;
   const navigate = useNavigate();
   const { data: session } = useSession();
-  const { data: metadata } = useRootControllerGetMetadata();
-  const bugReportUrl = useBugReportUrl();
   const { lockNow, settings: protegoSettings } = useProtegoContext();
   const t = useT();
   const user = session?.user;
@@ -194,39 +129,8 @@ export function NavUser({ isOnlyAvatar = false, dropdownSide }: NavUserProps) {
                   {t('ui.userMenu.admin')}
                 </DropdownMenuItem>
               )}
-              <LanguageMenu />
             </DropdownMenuGroup>
-            {(metadata?.docsUrl || bugReportUrl) && (
-              <>
-                <DropdownMenuSeparator />
-                <DropdownMenuGroup>
-                  {metadata?.docsUrl && (
-                    <DropdownMenuItem asChild>
-                      <OpenLink
-                        href={metadata.docsUrl}
-                        target="_blank"
-                        rel="noreferrer noopener"
-                      >
-                        <BookOpen />
-                        {t('ui.userMenu.docs')}
-                      </OpenLink>
-                    </DropdownMenuItem>
-                  )}
-                  {bugReportUrl && (
-                    <DropdownMenuItem asChild>
-                      <OpenLink
-                        href={bugReportUrl}
-                        target="_blank"
-                        rel="noreferrer noopener"
-                      >
-                        <Bug />
-                        {t('ui.userMenu.reportIssue')}
-                      </OpenLink>
-                    </DropdownMenuItem>
-                  )}
-                </DropdownMenuGroup>
-              </>
-            )}
+
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={handleLogout}>
               <LogOut />
