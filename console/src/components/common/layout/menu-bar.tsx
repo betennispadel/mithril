@@ -429,7 +429,7 @@ export function AppSidebar({
               .map((group) => ({
                 ...group,
                 items: group.items.filter(
-                  (sub) => !sub.permission || hasPermission(sub.permission),
+                  (sub) => (!sub.permission || hasPermission(sub.permission)) && (!sub.roles || sub.roles.length === 0 || (data?.user.role != null && sub.roles.includes(data.user.role))),
                 ),
               }))
               .filter(
