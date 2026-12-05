@@ -2,6 +2,7 @@ const WORKSPACE_MAX = 40;
 const TITLE_MAX = 60;
 
 const LABELS = {
+  CTI: 'cti-threat-intelligence',
   SUMMARY: 'attack-surface-summary',
   VULNERABILITY: 'vulnerability-report',
 } as const;
@@ -37,7 +38,7 @@ function stamp(now: Date): string {
  */
 export function reportFileName(input: {
   workspaceName: string;
-  type: 'SUMMARY' | 'VULNERABILITY' | 'QUERY';
+  type: 'SUMMARY' | 'VULNERABILITY' | 'QUERY' | 'CTI';
   /** The saved query's name, for `QUERY`. */
   title?: string;
   now: Date;
@@ -45,7 +46,7 @@ export function reportFileName(input: {
   const label =
     input.type === 'QUERY'
       ? slugify(input.title ?? '', TITLE_MAX) || 'query-report'
-      : LABELS[input.type];
+      : LABELS[input.type as keyof typeof LABELS];
   return [slugify(input.workspaceName, WORKSPACE_MAX), label, stamp(input.now)]
     .filter(Boolean)
     .join('-')
