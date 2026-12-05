@@ -2,6 +2,7 @@ import { AgentSettingsDialog } from '@/components/agent-settings-dialog';
 import { ProtegoProvider } from '@/contexts/protego-context';
 import { ProtegoLockOverlay } from './protego-lock-overlay';
 import { AiChatPanel } from '@/components/ai-chat-panel/ai-chat-panel';
+import { AiChatFab } from '@/components/ai-chat-panel/ai-chat-fab';
 import { ConnectWorkerDialog } from '@/components/ui/connect-worker-dialog';
 import {
   SidebarInset,
@@ -74,6 +75,7 @@ export default function ProtectedLayout({ children }: ProtectedLayoutProps) {
         </SidebarInset>
       </div>
       {hasAiChatPanel && <AiChatPanel rowRef={rowRef} />}
+      {hasAiChatPanel && <AiChatFab />}
       <ConnectWorkerDialog />
       <AgentSettingsDialog />
       <ProtegoLockOverlay />

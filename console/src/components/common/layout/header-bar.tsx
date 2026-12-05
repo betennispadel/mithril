@@ -1,6 +1,5 @@
 // HeaderBar - Sticky header component without children wrapper
 
-import { AiChatPanelToggle } from '@/components/ai-chat-panel/ai-chat-panel-toggle';
 import { NotificationBell } from '@/components/notifications/notification-bell';
 import AppLogo from '@/components/ui/app-logo';
 import { NavUser } from '@/components/ui/nav-user';
@@ -74,7 +73,6 @@ export function HeaderBar({ className }: HeaderBarProps) {
             <CommandPalette />
           </div>
           <div className="flex items-center gap-1">
-            <AiChatPanelToggle />
             <ThemeSwitch />
             <LanguageSwitch />
             <NotificationBell />
