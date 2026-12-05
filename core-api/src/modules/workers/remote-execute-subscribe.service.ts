@@ -21,6 +21,8 @@ export interface RemoteExecuteCommand {
   command: string;
   /** RUN_TOOL only. */
   toolRun?: ToolRunPayload;
+  /** COMMAND only: ask the worker to decrypt the command's HTTPS traffic. */
+  interceptTls?: boolean;
 }
 
 /** One connector tool run for an agent (proto ToolRun). Not a job. */
@@ -210,6 +212,17 @@ export class RemoteExecuteSubscribeService implements OnModuleDestroy {
     return this.workers.get(workerId);
   }
 
+  /**
+   * Ends a removed worker's subscribe stream on this instance, so agents stop
+   * pushing to it at once instead of until the worker drops the stream. The
+   * stream's own finalize runs the usual disconnect cleanup. A stream held by
+   * another instance stays open until the worker drops it, but every guarded
+   * call (results, job claims) is refused once the token cache expires.
+   */
+  disconnectWorker(workerId: string): void {
+    this.workers.get(workerId)?.complete();
+  }
+
   private isWorkerAlive(workerId: string): boolean {
     const subject = this.workers.get(workerId);
     return subject !== undefined && !subject.closed;
@@ -320,6 +333,7 @@ export class RemoteExecuteSubscribeService implements OnModuleDestroy {
     workerId: string,
     sessionId: string,
     command: string,
+    interceptTls = false,
   ): RemoteExecuteCommand | null {
     const subject = this.workers.get(workerId);
     if (!subject || subject.closed) {
@@ -333,6 +347,7 @@ export class RemoteExecuteSubscribeService implements OnModuleDestroy {
       type: 2, // REMOTE_EXECUTE_SUBSCRIBE_EVENT_COMMAND
       sessionId,
       command,
+      interceptTls,
     };
 
     this.resultWorkerMap.set(sessionId, workerId);
@@ -383,21 +398,47 @@ export class RemoteExecuteSubscribeService implements OnModuleDestroy {
     workspaceId: string,
   ): RemoteExecuteCommand | null {
     const workerId = this.getOrAssignWorker(sessionId, workspaceId);
-    return workerId ? this.pushCommand(workerId, sessionId, command) : null;
+    return workerId
+      ? this.pushCommand(workerId, sessionId, command, false)
+      : null;
   }
 
+  /**
+   * `beforePush` runs with the picked worker before the command reaches it,
+   * so whatever the worker reports for the session (HTTP logs) can never
+   * arrive before core knows the session. It resolves false when the session
+   * could not be recorded: nothing would store intercepted rows, so the
+   * command then runs without TLS interception.
+   */
   async pushCommandWithConversation(
     conversationId: string,
     workspaceId: string,
     sessionId: string,
     command: string,
+    beforePush?: (workerId: string) => Promise<boolean>,
+    opts?: { interceptTls?: boolean },
   ): Promise<RemoteExecuteCommand | null> {
+    const interceptTls = opts?.interceptTls ?? false;
     if (!conversationId) {
-      return this.pushCommandWithSession(sessionId, command, workspaceId);
+      const workerId = this.getOrAssignWorker(sessionId, workspaceId);
+      if (!workerId) return null;
+      const logged = (await beforePush?.(workerId)) ?? true;
+      return this.pushCommand(
+        workerId,
+        sessionId,
+        command,
+        interceptTls && logged,
+      );
     }
     const pick = await this.pickConversationWorker(conversationId, workspaceId);
     if (!pick) return null;
-    const pushed = this.pushCommand(pick.workerId, sessionId, command);
+    const logged = (await beforePush?.(pick.workerId)) ?? true;
+    const pushed = this.pushCommand(
+      pick.workerId,
+      sessionId,
+      command,
+      interceptTls && logged,
+    );
     if (pushed && pick.pin) {
       await this.pinConversationWorker(conversationId, pick.workerId);
     }

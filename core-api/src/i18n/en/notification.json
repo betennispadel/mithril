@@ -8,5 +8,7 @@
   "NEW_URL_FOUND": "{count, plural, =1 {# new URL} other {# new URLs}} found on {targetValue}",
   "CTI_SCAN_COMPLETED": "CTI scan completed for {targetValue} ({targetType}): {newAssets, plural, =0 {no new assets} =1 {# new asset} other {# new assets}}, {totalFindings, plural, =0 {no findings} =1 {# finding} other {# findings}}",
   "CTI_THREAT_DETECTED": "Critical threat detected: {assetValue} ({assetType}) with threat score {threatScore}/100 from {source}",
-  "CTI_INVESTIGATION_COMPLETED": "CTI investigation completed for \"{query}\": {entityCount, plural, =0 {no entities} =1 {# entity} other {# entities}}, {findingCount, plural, =0 {no findings} =1 {# finding} other {# findings}}"
+  "CTI_INVESTIGATION_COMPLETED": "CTI investigation completed for \"{query}\": {entityCount, plural, =0 {no entities} =1 {# entity} other {# entities}}, {findingCount, plural, =0 {no findings} =1 {# finding} other {# findings}}",
+  "REPORT_GENERATED": "Report {fileName} is ready",
+  "REPORT_FAILED": "Report generation failed: {error}"
 }

@@ -23,6 +23,7 @@ import { ArtifactTools } from './tools/artifact.tools';
 import { AttackSurfaceQueryTools } from './tools/attack-surface-query.tools';
 import { ConnectorTools } from './tools/connector.tools';
 import { deniedMessage, stableStringify } from './tools/helpers';
+import { HttpRequestLogTools } from './tools/http-request-log.tools';
 import { MemoryTools } from './tools/memory.tools';
 import { PlanTools } from './tools/plan.tools';
 import { ProjectBuildTools } from './tools/project-build.tools';
@@ -55,6 +56,7 @@ export const BUILTIN_TOOL_CLASSES: readonly Type[] = [
   RemoteExecuteTools,
   CtiTools,
   PhishingTools,
+  HttpRequestLogTools,
 ];
 
 /** The tool classes of AgentTool: the built-ins and the per-run families. */
@@ -197,6 +199,7 @@ export class AgentTool {
    * `projectId` (the conversation's project) the project-aware tools are
    * locked to it. `agentName` names the agent definition running them (a
    * subagent); tools that record provenance (propose_vulnerability) use it.
+   * `subagentId` is that subagent's run, for the HTTP logs of its commands.
    */
   getTools(
     workspaceId: string,
@@ -207,6 +210,7 @@ export class AgentTool {
     approval?: ApprovalSettings,
     projectId?: string | null,
     agentName?: string,
+    subagentId?: string,
   ): Record<string, Tool> {
     return this.build(BUILTIN_TOOL_CLASSES, {
       workspaceId,
@@ -217,6 +221,7 @@ export class AgentTool {
       approval,
       projectId,
       agentName,
+      subagentId,
     });
   }
 

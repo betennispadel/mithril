@@ -66,13 +66,11 @@ export const AUDIT_ACTION_CATALOG = [
   { action: 'vulnerability.review.merged', label: 'Merged AI vulnerability proposal', controller: 'VulnerabilitiesController', method: 'mergeProposal' },
   { action: 'vulnerability.settings.updated', label: 'Updated vulnerability settings', controller: 'VulnerabilitiesController', method: 'updateSettings' },
   // reports (23–25)
-  { action: 'report.generated', label: 'Generated report', controller: 'ReportsController', method: 'generateSummaryReport' },
+  { action: 'report.generated', label: 'Requested report', controller: 'ReportsController', method: 'generateSummaryReport' },
   { action: 'report.exported', label: 'Exported report', controller: 'ReportsController', method: 'previewSummaryReport' },
   { action: 'report.deleted', label: 'Deleted report', controller: 'ReportsController', method: 'deleteReport' },
   // jobs (26)
   { action: 'job.cancelled', label: 'Cancelled job', controller: 'JobsRegistryController', method: 'cancelJob' },
-  // Published by the gRPC claim (Next / NextBatch), not by @PublishEvent.
-  { action: 'job.secrets.released', label: 'Released job credentials to a worker', controller: 'JobsRegistryGrpcController', method: 'nextBatch' },
   // workflows (27–29)
   { action: 'workflow.created', label: 'Created workflow', controller: 'WorkflowsController', method: 'createWorkflow' },
   { action: 'workflow.updated', label: 'Updated workflow', controller: 'WorkflowsController', method: 'updateWorkflow' },
@@ -97,6 +95,8 @@ export const AUDIT_ACTION_CATALOG = [
   // tools (43–44)
   { action: 'tool.installed', label: 'Installed tool', controller: 'ToolsController', method: 'installTool' },
   { action: 'tool.uninstalled', label: 'Uninstalled tool', controller: 'ToolsController', method: 'uninstallTool' },
+  // workers (45)
+  { action: 'worker.removed', label: 'Removed worker', controller: 'WorkersController', method: 'removeWorker' },
 ] as const satisfies readonly AuditActionEntry[];
 
 /** Union of every catalog action key — the type for the audit DTOs' `@IsIn`. */

@@ -170,6 +170,10 @@ export enum BullMQName {
   AUDIT_RETENTION = 'audit-retention',
   /** Report-mode attack surface queries (attack-surface-query module). */
   ASQ_REPORT = 'asq-report',
+  /** PDF reports a member asked for (reports module). */
+  REPORT_GENERATE = 'report-generate',
+  /** Cron schedules of PDF reports, one job scheduler per `report-schedule:<id>`. */
+  REPORT_SCHEDULE = 'report-schedule',
 }
 
 export enum NotificationStatus {
@@ -201,6 +205,8 @@ export enum NotificationType {
   CTI_THREAT_DETECTED = 'CTI_THREAT_DETECTED',
   /** CTI investigation finished. */
   CTI_INVESTIGATION_COMPLETED = 'CTI_INVESTIGATION_COMPLETED',
+  REPORT_GENERATED = 'REPORT_GENERATED',
+  REPORT_FAILED = 'REPORT_FAILED',
 }
 
 export enum IssueStatus {
@@ -419,6 +425,7 @@ export enum ArtifactSource {
   UPLOAD = 'upload',
   AGENT = 'agent',
   TEMPLATE = 'template',
+  REPORT = 'report',
 }
 
 export enum ArtifactShareType {

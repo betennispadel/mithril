@@ -1,4 +1,5 @@
-import { useMemo } from 'react';
+import { useT } from '@/lib/i18n-dictionary';
+import { useMemo, type ReactNode } from 'react';
 import {
   Terminal,
   TerminalActions,
@@ -14,10 +15,14 @@ import type { ToolCallState } from './tool-call-display';
 export function RemoteExecuteTerminal({
   toolCall,
   streamEvents,
+  actions,
 }: {
   toolCall: ToolCallState;
   streamEvents?: RemoteExecuteStreamEvent[];
+  /** Extra header buttons, before Copy */
+  actions?: ReactNode;
 }) {
+  const t = useT();
   const command = String(
     toolCall.input?.command ||
       toolCall.input?.cmd ||
@@ -76,10 +81,11 @@ export function RemoteExecuteTerminal({
       className="w-full max-w-2xl text-xs"
     >
       <TerminalHeader>
-        <TerminalTitle>Terminal</TerminalTitle>
+        <TerminalTitle>{t('components.terminal.title')}</TerminalTitle>
         <div className="flex items-center gap-1 ml-auto">
           <TerminalStatus />
           <TerminalActions>
+            {actions}
             <TerminalCopyButton />
           </TerminalActions>
         </div>

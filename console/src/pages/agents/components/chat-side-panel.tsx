@@ -1,13 +1,15 @@
 import { Button } from '@/components/ui/button';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs, TabsContent } from '@/components/ui/tabs';
 import type { RemoteExecuteStreamEvent } from '@/hooks/use-remote-execute-stream';
 import { cn } from '@/lib/utils';
 import type {
+  AgentHttpRequestListItemDto,
   ConversationMetadataDto,
   SubagentResponseDto,
 } from '@/services/apis/gen/queries';
 import type { UIMessage } from 'ai';
 import {
+  ArrowLeftRight,
   BarChart3,
   Globe,
   ListChecks,
@@ -17,9 +19,11 @@ import {
   Wrench,
   type LucideIcon,
 } from 'lucide-react';
-import { useMemo, type ReactNode } from 'react';
+import { useMemo } from 'react';
 import { AgentTodoPanel, type AgentTodoItem } from './agent-todo-panel';
 import { AgentWorkflowPanel } from './agent-workflow-panel';
+import { NetworkPanel, type NetworkData } from './network/network-panel';
+import { PanelTab, PanelTabStrip } from './panel-tab-strip';
 import { BrowserPanel, type LiveBrowserScreenshot } from './browser-panel';
 import { isSubagentActive, SubagentsPanel } from './subagents-panel';
 import {
@@ -27,6 +31,7 @@ import {
   ToolCallHistoryPanel,
 } from './tool-call-history-panel';
 import { TurnStatsPanel } from './turn-stats-panel';
+import { useT } from '@/lib/i18n-dictionary';
 
 export const SIDE_PANEL_TABS = [
   'plan',
@@ -34,6 +39,7 @@ export const SIDE_PANEL_TABS = [
   'subagents',
   'browser',
   'tools',
+  'network',
   'stats',
 ] as const;
 export type SidePanelTab = (typeof SIDE_PANEL_TABS)[number];
@@ -46,10 +52,13 @@ interface SidePanelData {
   metadata: ConversationMetadataDto | null | undefined;
   /** Live view of each browser session, streamed by the current run */
   browserScreenshots?: LiveBrowserScreenshot[];
+  /** HTTP requests logged for the conversation so far */
+  httpRequestCount?: number;
 }
 
-/** Stable default, so the memo below does not rerun on every render */
+/** Stable defaults, so the memos below do not rerun on every render */
 const NO_SCREENSHOTS: LiveBrowserScreenshot[] = [];
+const NO_REQUESTS: AgentHttpRequestListItemDto[] = [];
 
 /** Which tabs have something to show, e.g. to pick one when the panel opens */
 export function sidePanelContent({
@@ -59,6 +68,7 @@ export function sidePanelContent({
   messages,
   metadata,
   browserScreenshots,
+  httpRequestCount,
 }: SidePanelData): Record<SidePanelTab, boolean> {
   return {
     plan: (todos?.length ?? 0) > 0 || !!goal,
@@ -66,13 +76,38 @@ export function sidePanelContent({
     subagents: subagents.length > 0,
     browser: (browserScreenshots?.length ?? 0) > 0,
     tools: extractToolCalls(messages).length > 0,
+    network: (httpRequestCount ?? 0) > 0,
     stats: !!(metadata?.model || metadata?.lastTurn),
   };
 }
 
-/** Hidden below xl, where the narrow panel shows only icons and counts */
-function TabLabel({ children }: { children: ReactNode }) {
-  return <span className="sr-only xl:not-sr-only">{children}</span>;
+/** The Network tab's count, with a red dot when any request failed */
+function NetworkBadge({
+  total,
+  errors,
+  more,
+}: {
+  total: number;
+  errors: number;
+  /** Older requests are not loaded, so the counts are a floor */
+  more: boolean;
+}) {
+  const plus = more ? '+' : '';
+  const t = useT();
+  return (
+    <span className="inline-flex items-center gap-1">
+      {errors > 0 && (
+        <span className="size-1.5 rounded-full bg-red-500" aria-hidden />
+      )}
+      {total}
+      {plus}
+      {errors > 0 && (
+        <span className="sr-only">
+          {t('agents.network.errorCount', { count: `${errors}${plus}` })}
+        </span>
+      )}
+    </span>
+  );
 }
 
 /** Tab badge while something in that tab is still running */
@@ -110,13 +145,20 @@ interface ChatSidePanelProps extends SidePanelData {
   onSelectToolCall?: (toolCallId: string) => void;
   /** Live output of remote commands, by tool call id */
   remoteExecuteEvents?: Map<string, RemoteExecuteStreamEvent[]>;
+  /** The conversation's HTTP requests, for the Network tab */
+  network?: NetworkData;
+  /** The Network tab shows only this tool call's requests */
+  networkToolCallId?: string | null;
+  onNetworkToolCallChange?: (toolCallId: string | null) => void;
+  /** A change starts the Network tab over: its list, unfiltered by text */
+  networkResetKey?: number;
   className?: string;
 }
 
 /**
  * The half of a split AI Studio conversation beside the chat (full screen
  * over it below lg): the plan, the workflow of subagents, subagents, browser,
- * tool calls and turn stats, one tab at a time.
+ * tool calls, HTTP requests and turn stats, one tab at a time.
  */
 export function ChatSidePanel({
   tab,
@@ -131,8 +173,13 @@ export function ChatSidePanel({
   onSelectToolCall,
   remoteExecuteEvents,
   browserScreenshots = NO_SCREENSHOTS,
+  network,
+  networkToolCallId,
+  onNetworkToolCallChange,
+  networkResetKey = 0,
   className,
 }: ChatSidePanelProps) {
+  const t = useT();
   const has = useMemo(
     () =>
       sidePanelContent({
@@ -156,6 +203,20 @@ export function ChatSidePanel({
     (t) => t.status === 'executing' || t.status === 'pending',
   ).length;
   const toolCallsDone = toolCalls.filter((t) => t.status === 'completed').length;
+  const httpRequests = network?.requests ?? NO_REQUESTS;
+  const httpErrors = network?.errorCount ?? 0;
+  const networkFilter = useMemo(() => {
+    if (!networkToolCallId) return null;
+    const input = toolCalls.find((c) => c.toolCallId === networkToolCallId)
+      ?.input as { command?: unknown } | undefined;
+    return {
+      toolCallId: networkToolCallId,
+      command:
+        typeof input?.command === 'string'
+          ? input.command
+          : networkToolCallId.slice(0, 12),
+    };
+  }, [networkToolCallId, toolCalls]);
   // Same padding in every tab (see side-panel-layout): px-3 + a row's px-2
   // puts icons and text at the tab labels' x
   const contentClassName =
@@ -168,63 +229,77 @@ export function ChatSidePanel({
       className={cn('min-h-0 gap-0', className)}
     >
       {/* Same height as the chat header beside it; the close button sits
-          where the open button was. Below xl the panel is narrow: the tabs
-          show only their icon and count (the label stays for screen
-          readers and the tooltip), and scroll rather than push the button
-          out */}
-      <div className="flex h-14 shrink-0 items-center gap-3 border-b pl-5 pr-4 md:pr-6">
-        <TabsList className="no-scrollbar h-full min-w-0 justify-start gap-4 overflow-x-auto xl:gap-6">
-          <TabsTrigger
+          where the open button was. Tab labels vary a lot by language, so
+          the tabs are icons and counts with only the selected one labelled
+          (see PanelTabStrip) */}
+      <div className="@container/tabs flex h-14 shrink-0 items-center gap-2 border-b pl-3 pr-3 @md/tabs:pl-5 md:pr-6">
+        <PanelTabStrip value={tab} className="gap-2 @md/tabs:gap-3 @xl/tabs:gap-5">
+          <PanelTab
             value="plan"
-            title="Plan"
+            active={tab === 'plan'}
+            icon={ListChecks}
+            label={t('agents.sidePanel.tabs.plan')}
             badge={todos?.length ? `${completed}/${todos.length}` : undefined}
-          >
-            <ListChecks />
-            <TabLabel>Plan</TabLabel>
-          </TabsTrigger>
-          <TabsTrigger value="workflow" title="Workflow">
-            <Workflow />
-            <TabLabel>Workflow</TabLabel>
-          </TabsTrigger>
-          <TabsTrigger
+          />
+          <PanelTab
+            value="workflow"
+            active={tab === 'workflow'}
+            icon={Workflow}
+            label={t('agents.sidePanel.tabs.workflow')}
+          />
+          <PanelTab
             value="subagents"
-            title="Subagents"
+            active={tab === 'subagents'}
+            icon={Network}
+            label={t('agents.sidePanel.tabs.subagents')}
             badge={
               subagents.length > 0 ? (running > 0 ? running : subagents.length) : undefined
             }
             badgeClassName={running > 0 ? RUNNING_BADGE : undefined}
-          >
-            <Network />
-            <TabLabel>Subagents</TabLabel>
-          </TabsTrigger>
-          <TabsTrigger
+          />
+          <PanelTab
             value="browser"
-            title="Browser"
+            active={tab === 'browser'}
+            icon={Globe}
+            label={t('agents.sidePanel.tabs.browser')}
             badge={browserScreenshots.length > 1 ? browserScreenshots.length : undefined}
-          >
-            <Globe />
-            <TabLabel>Browser</TabLabel>
-          </TabsTrigger>
-          <TabsTrigger
+          />
+          <PanelTab
             value="tools"
-            title="Tool calls"
+            active={tab === 'tools'}
+            icon={Wrench}
+            label={t('agents.sidePanel.tabs.tools')}
             badge={toolCalls.length > 0 ? `${toolCallsDone}/${toolCalls.length}` : undefined}
             badgeClassName={toolCallsRunning > 0 ? RUNNING_BADGE : undefined}
-          >
-            <Wrench />
-            <TabLabel>Tool calls</TabLabel>
-          </TabsTrigger>
-          <TabsTrigger value="stats" title="Stats">
-            <BarChart3 />
-            <TabLabel>Stats</TabLabel>
-          </TabsTrigger>
-        </TabsList>
+          />
+          <PanelTab
+            value="network"
+            active={tab === 'network'}
+            icon={ArrowLeftRight}
+            label={t('agents.sidePanel.tabs.network')}
+            badge={
+              httpRequests.length > 0 ? (
+                <NetworkBadge
+                  total={httpRequests.length}
+                  errors={httpErrors}
+                  more={!!network?.hasNextPage}
+                />
+              ) : undefined
+            }
+          />
+          <PanelTab
+            value="stats"
+            active={tab === 'stats'}
+            icon={BarChart3}
+            label={t('agents.sidePanel.tabs.stats')}
+          />
+        </PanelTabStrip>
         <Button
           variant="ghost"
           size="icon-sm"
           className="ml-auto shrink-0 text-muted-foreground hover:cursor-pointer"
-          aria-label="Close side panel"
-          title="Close side panel"
+          aria-label={t('agents.sidePanel.close')}
+          title={t('agents.sidePanel.close')}
           onClick={onClose}
         >
           <PanelRightClose />
@@ -239,8 +314,8 @@ export function ChatSidePanel({
         ) : (
           <EmptyTab
             icon={ListChecks}
-            title="No plan yet"
-            description="The agent writes its plan here when a task takes several steps."
+            title={t('agents.sidePanel.empty.planTitle')}
+            description={t('agents.sidePanel.empty.planDescription')}
           />
         )}
       </TabsContent>
@@ -254,8 +329,8 @@ export function ChatSidePanel({
         ) : (
           <EmptyTab
             icon={Workflow}
-            title="No workflow yet"
-            description="When the agent delegates work, each subagent shows up here under the plan step it serves, linked to the agents it builds on."
+            title={t('agents.sidePanel.empty.workflowTitle')}
+            description={t('agents.sidePanel.empty.workflowDescription')}
           />
         )}
       </TabsContent>
@@ -269,8 +344,8 @@ export function ChatSidePanel({
         ) : (
           <EmptyTab
             icon={Network}
-            title="No subagents"
-            description="Background agents started in this conversation show up here."
+            title={t('agents.sidePanel.empty.subagentsTitle')}
+            description={t('agents.sidePanel.empty.subagentsDescription')}
           />
         )}
       </TabsContent>
@@ -284,8 +359,8 @@ export function ChatSidePanel({
         ) : (
           <EmptyTab
             icon={Globe}
-            title="No live view yet"
-            description="While the agent drives the browser, the page after each command shows up here."
+            title={t('agents.sidePanel.empty.browserTitle')}
+            description={t('agents.sidePanel.empty.browserDescription')}
           />
         )}
       </TabsContent>
@@ -306,8 +381,30 @@ export function ChatSidePanel({
         ) : (
           <EmptyTab
             icon={Wrench}
-            title="No tool calls yet"
-            description="Tools the agent runs show up here. Pick one to jump to it in the chat."
+            title={t('agents.sidePanel.empty.toolsTitle')}
+            description={t('agents.sidePanel.empty.toolsDescription')}
+          />
+        )}
+      </TabsContent>
+      {/* The panel lays out its own toolbar, list and status bar */}
+      <TabsContent
+        value="network"
+        className="flex min-h-0 flex-col animate-in fade-in-0 duration-200"
+      >
+        {network ? (
+          // Nothing carries over to another conversation or a tool card's link
+          <NetworkPanel
+            key={`${conversationId ?? ''}:${networkResetKey}`}
+            network={network}
+            toolCallFilter={networkFilter}
+            onClearToolCallFilter={() => onNetworkToolCallChange?.(null)}
+            onShowInChat={onSelectToolCall}
+          />
+        ) : (
+          <EmptyTab
+            icon={ArrowLeftRight}
+            title={t('agents.network.emptyTitle')}
+            description={t('agents.network.emptyHint')}
           />
         )}
       </TabsContent>
@@ -317,8 +414,8 @@ export function ChatSidePanel({
         ) : (
           <EmptyTab
             icon={BarChart3}
-            title="No stats yet"
-            description="Context usage and turn stats appear after the first answer."
+            title={t('agents.sidePanel.empty.statsTitle')}
+            description={t('agents.sidePanel.empty.statsDescription')}
           />
         )}
       </TabsContent>

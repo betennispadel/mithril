@@ -271,9 +271,11 @@ export const EVENT_CATALOG = {
     },
   },
   report: {
-    generated: { name: 'report.generated', summary: 'Report generated' },
+    // Published when a report is queued; whether it was made is `completed`.
+    generated: { name: 'report.generated', summary: 'Report requested' },
     exported: { name: 'report.exported', summary: 'Report exported' },
     deleted: { name: 'report.deleted', summary: 'Report deleted' },
+    completed: { name: 'report.completed', summary: 'Queued report finished or failed' },
   },
   // `cancelled` is the audited action; the rest are job transitions that never
   // reached the audit trail. `reset_stuck` needs a hook added — today the
@@ -301,12 +303,6 @@ export const EVENT_CATALOG = {
     reset_stuck: {
       name: 'job.reset_stuck',
       summary: 'Stuck or failed jobs swept back to PENDING',
-    },
-    secrets: {
-      released: {
-        name: 'job.secrets.released',
-        summary: 'Decrypted job credentials handed to a worker',
-      },
     },
     result: {
       cleaned: {
@@ -421,6 +417,10 @@ export const EVENT_CATALOG = {
     rejoined: {
       name: 'worker.rejoined',
       summary: 'Worker rejoined and reclaimed its jobs',
+    },
+    removed: {
+      name: 'worker.removed',
+      summary: 'Worker removed and its token revoked',
     },
     network: {
       connected: {
@@ -555,6 +555,14 @@ export const EVENT_CATALOG = {
       triggered: {
         name: 'cti.monitor.triggered',
         summary: 'CTI monitor alert triggered',
+      },
+    },
+  },
+  agent: {
+    http_requests: {
+      recorded: {
+        name: 'agent.http_requests.recorded',
+        summary: 'HTTP requests of agent commands stored for a conversation',
       },
     },
   },

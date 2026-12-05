@@ -188,6 +188,15 @@ export interface CtiInvestigationCompletedPayload {
   targetId?: string;
 }
 
+/** `report.completed` — a queued report, addressed to who asked for it (or the schedule owner). */
+export interface ReportCompletedPayload {
+  userId: string;
+  reportType: string;
+  fileName?: string;
+  /** Why it failed, on outcome `failure`. */
+  error?: string;
+}
+
 export interface EventPayloadMap {
   'asset.discovered': AssetDiscoveredPayload;
   'vulnerability.detected': VulnerabilityDetectedPayload;
@@ -203,6 +212,7 @@ export interface EventPayloadMap {
   'cti_target.scanned': CtiTargetScannedPayload;
   'cti.threat_detected': CtiThreatDetectedPayload;
   'cti.investigation.completed': CtiInvestigationCompletedPayload;
+  'report.completed': ReportCompletedPayload;
 }
 
 export type PayloadEventName = keyof EventPayloadMap & EventName;

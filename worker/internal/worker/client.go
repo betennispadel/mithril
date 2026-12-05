@@ -177,6 +177,9 @@ func Start(ctx context.Context, cfg *config.Config, events chan<- TuiEvent) {
 		agentSandbox    *runtime.AgentSandbox
 		agentSandboxErr error
 		cmdSandbox      agentCommandSandbox
+		// agentEgress routes host agent commands through the egress proxy;
+		// nil (no egress server) keeps them on direct egress.
+		agentEgress *agentProxy
 	)
 
 	semaphore := make(chan struct{}, cfg.MaxConcurrency)
@@ -263,7 +266,12 @@ func Start(ctx context.Context, cfg *config.Config, events chan<- TuiEvent) {
 				wg.Add(1)
 				go func(sc context.Context, j *pb.Job) {
 					defer wg.Done()
-					releaseSem := func() { <-semaphore }
+					// The slot and the job's place in the running list (reported
+					// to core on rejoin) are given back together.
+					releaseSem := func() {
+						grpcClient.ReleaseJob(j.GetId())
+						<-semaphore
+					}
 					hadJob, usedAsync := processJob(sc, j, grpcClient, getBrowser, toolPath, events, mgr, proxy, releaseSem)
 					if !usedAsync {
 						releaseSem() // Legacy: release at return
@@ -371,7 +379,7 @@ func Start(ctx context.Context, cfg *config.Config, events chan<- TuiEvent) {
 					runAgentTool(runCtx, sessionID, grpcClient.OwnerID(), run, events, mgr, proxy, send)
 				}()
 			}
-			go startRemoteExecuteHandler(sessionCtx, grpcClient, workspaceRoot, toolPath, cmdSandbox, agentBrowser, events, runTool, toolRuns.cancel)
+			go startRemoteExecuteHandler(sessionCtx, grpcClient, workspaceRoot, toolPath, cmdSandbox, agentEgress, agentBrowser, events, runTool, toolRuns.cancel)
 			return sessionCtx, sessionCancel
 		},
 		startPoller: func(sessionCtx context.Context) context.CancelFunc {
@@ -477,15 +485,24 @@ func Start(ctx context.Context, cfg *config.Config, events chan<- TuiEvent) {
 					if err != nil {
 						log.Error("WORKER_EGRESS_ALLOW ignored, private targets stay blocked: %v", err)
 					}
-					egressServer, err := egress.NewServer(
-						fmt.Sprintf(":%d", cfg.EgressPort),
-						mgrInit.ProxyAuth,
-						egress.Options{DenyHosts: []string{egressHostOf(dockerRT.ConnectorAddr()), cfg.GrpcHost}, Allow: allow, Logger: log},
-					)
+					runs := egress.NewRunCredentials()
+					removeStaleTempFiles(os.TempDir(), time.Now())
+					interceptor, sysBundle := loadInterceptionCA(cfg, log)
+					recorder := newEgressRecorder(grpcClient, log)
+					egressOpts := egress.Options{DenyHosts: []string{egressHostOf(dockerRT.ConnectorAddr()), cfg.GrpcHost}, Allow: allow, Logger: log, Runs: runs, Recorder: recorder}
+					if interceptor != nil { // a typed nil would read as "interception on"
+						egressOpts.Interceptor = interceptor
+					}
+					egressServer, err := egress.NewServer(fmt.Sprintf(":%d", cfg.EgressPort), mgrInit.ProxyAuth, egressOpts)
 					if err != nil {
 						log.Error("egress proxy init failed (non-fatal) — containers keep direct egress: %v", err)
 					} else {
 						dockerRT.ConfigureEgress(runtime.WithEgressPort(dockerRT.ConnectorAddr(), egressServer.Port()), cfg.GrpcHost, true)
+						agentEgress = &agentProxy{runs: runs, port: egressServer.Port(), grpcHost: cfg.GrpcHost, recorder: recorder, systemBundle: sysBundle}
+						if interceptor != nil {
+							agentEgress.ca = interceptor
+						}
+						go recorder.Run(workerCtx)
 						go func() {
 							log.Success("egress proxy listening on %s", egressServer.Addr())
 							if err := egressServer.Serve(workerCtx); err != nil {

@@ -1,10 +1,15 @@
+import {
+  LAST_SEEN_WRITE_INTERVAL_MS,
+  WORKER_TIMEOUT,
+} from '@/common/constants/app.constants';
 import { JobStatus, WorkerScope, WorkerType } from '@/common/enums/enum';
 import { ConfigService } from '@nestjs/config';
 
 import type { TestingModule } from '@nestjs/testing';
 import { Test } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
-import type { Repository } from 'typeorm';
+import { Not } from 'typeorm';
+import type { FindOperator, Repository } from 'typeorm';
 import { ConnectorRegistryService } from '../connectors/connector-registry.service';
 import { EVENT_CATALOG } from '../event-bridge/contracts/event-catalog';
 import { EventBridgeService } from '../event-bridge/publishing/event-bridge.service';
@@ -179,7 +184,134 @@ describe('WorkersService', () => {
     expect(service).toBeDefined();
   });
 
+  describe('removeWorker', () => {
+    const worker = {
+      id: 'worker-1',
+      token: 'worker-token',
+      scope: WorkerScope.WORKSPACE,
+      workspaceId: 'ws-1',
+    } as WorkerInstance;
+
+    it('looks the worker up only among the workspace-scoped workers of the workspace', async () => {
+      (mockWorkerInstanceRepository.findOne as jest.Mock).mockResolvedValue(null);
+
+      await expect(service.removeWorker('worker-1', 'ws-1')).rejects.toThrow(
+        NotFoundError,
+      );
+
+      expect(mockWorkerInstanceRepository.findOne).toHaveBeenCalledWith({
+        where: { id: 'worker-1', workspaceId: 'ws-1', scope: WorkerScope.WORKSPACE },
+      });
+      expect(mockJobsRegistryService.repo.execute).not.toHaveBeenCalled();
+      expect(mockWorkerInstanceRepository.delete).not.toHaveBeenCalled();
+    });
+
+    it('releases the running jobs, then deletes the row so its token stops working', async () => {
+      (mockWorkerInstanceRepository.findOne as jest.Mock).mockResolvedValue(worker);
+      (mockWorkerInstanceRepository.delete as jest.Mock).mockResolvedValue({
+        affected: 1,
+      });
+
+      await expect(service.removeWorker('worker-1', 'ws-1')).resolves.toEqual({
+        message: 'Worker removed',
+      });
+
+      expect(mockJobsRegistryService.repo.where).toHaveBeenCalledWith(
+        'jobs."workerId" = :id',
+        { id: 'worker-1' },
+      );
+      expect(mockWorkerInstanceRepository.delete).toHaveBeenCalledWith('worker-1');
+      expect(
+        mockJobsRegistryService.repo.execute.mock.invocationCallOrder[0],
+      ).toBeLessThan(
+        (mockWorkerInstanceRepository.delete as jest.Mock).mock
+          .invocationCallOrder[0],
+      );
+    });
+  });
+
   describe('autoCleanupWorkersAndJobs', () => {
+    it('revisits a retained workspace worker only while it still holds running jobs', async () => {
+      (mockWorkerInstanceRepository.find as jest.Mock).mockResolvedValue([]);
+      (mockWorkerInstanceRepository.manager as any) = {
+        query: jest.fn().mockResolvedValue(undefined),
+      };
+
+      await service.autoCleanupWorkersAndJobs();
+
+      const [{ where }] = (mockWorkerInstanceRepository.find as jest.Mock).mock
+        .calls[0] as [{ where: Array<Record<string, unknown>> }];
+      expect(where).toHaveLength(2);
+      expect(where[0].scope).toEqual(Not(WorkerScope.WORKSPACE));
+      expect(where[1].scope).toBe(WorkerScope.WORKSPACE);
+      const runningJobs = where[1].id as FindOperator<string>;
+      expect(runningJobs.type).toBe('raw');
+      expect(runningJobs.getSql?.('"w"."id"')).toContain(
+        'j."workerId" = CAST("w"."id" AS text)',
+      );
+      expect(runningJobs.objectLiteralParameters).toEqual({
+        runningJobStatus: JobStatus.IN_PROGRESS,
+      });
+    });
+
+    it('retains a workspace identity across timeout sweeps and resumes with its saved token', async () => {
+      const worker = {
+        id: 'persistent-worker',
+        token: 'persisted-token',
+        scope: WorkerScope.WORKSPACE,
+        workspaceId: 'ws-1',
+        encryptionPublicKey: 'registered-public-key',
+        runMode: null,
+        lastSeenAt: new Date(Date.now() - 24 * 60 * 60 * 1000),
+      } as WorkerInstance;
+      const registrations = new Map([[worker.id, worker]]);
+      (mockWorkerInstanceRepository.find as jest.Mock).mockImplementation(
+        () => Promise.resolve([...registrations.values()]),
+      );
+      (mockWorkerInstanceRepository.delete as jest.Mock).mockImplementation(
+        (id: string) => Promise.resolve({ affected: registrations.delete(id) ? 1 : 0 }),
+      );
+      (mockWorkerInstanceRepository.findOne as jest.Mock).mockImplementation(
+        ({ where }: { where: { token?: string; id?: string } }) =>
+          Promise.resolve([...registrations.values()].find((entry) =>
+            where.token ? entry.token === where.token : entry.id === where.id,
+          ) ?? null),
+      );
+      (mockWorkerInstanceRepository.manager as any) = {
+        query: jest.fn().mockResolvedValue(undefined),
+      };
+
+      await service.autoCleanupWorkersAndJobs();
+      await service.autoCleanupWorkersAndJobs();
+
+      // An offline node's work must be recoverable by another worker even
+      // though its identity remains available for a later authenticated join.
+      expect(mockJobsRegistryService.repo.execute).toHaveBeenCalledTimes(2);
+      expect(mockJobsRegistryService.repo.where).toHaveBeenCalledWith(
+        'jobs."workerId" = :id', { id: worker.id },
+      );
+      expect(mockWorkerInstanceRepository.delete).not.toHaveBeenCalled();
+      expect(mockEventBridge.publishSafely).not.toHaveBeenCalled();
+      expect(await service.validateWorkerToken(worker.token)).toBe(worker);
+
+      const resumed = await service.join({
+        apiKey: 'already-consumed-join-key', token: worker.token,
+      });
+
+      expect(resumed).toMatchObject({
+        id: worker.id,
+        token: worker.token,
+        workspaceId: worker.workspaceId,
+        encryptionPublicKey: worker.encryptionPublicKey,
+      });
+      expect(mockWorkerInstanceRepository.save).not.toHaveBeenCalled();
+      expect(mockEventBridge.publishSafely).toHaveBeenCalledWith(
+        EVENT_CATALOG.worker.rejoined,
+        expect.objectContaining({ resourceId: worker.id, workspaceId: 'ws-1' }),
+        expect.anything(),
+      );
+    });
+
     it('should delete stale workers without active streams', async () => {
       const staleWorker = {
         id: 'worker-1',
@@ -842,7 +974,7 @@ describe('WorkersService', () => {
       };
     });
 
-    it('publishes worker.timed_out when a stale workspace worker is removed', async () => {
+    it('publishes worker.timed_out when a stale worker is removed', async () => {
       (mockWorkerInstanceRepository.find as jest.Mock).mockResolvedValue([
         { id: 'worker-1', workspaceId: 'ws-1' } as WorkerInstance,
       ]);
@@ -884,7 +1016,9 @@ describe('WorkersService', () => {
 
       await service.workerDisconnected('worker-1');
 
-      expect((mockJobsRegistryService.repo as any).execute).toHaveBeenCalled();
+      // The worker usually keeps running its jobs through a dropped stream
+      // (a core-api restart, a network blip); a dead one is swept instead.
+      expect((mockJobsRegistryService.repo as any).execute).not.toHaveBeenCalled();
       expect(mockEventBridge.publishSafely).toHaveBeenCalledWith(
         EVENT_CATALOG.worker.disconnected,
         expect.objectContaining({
@@ -904,6 +1038,52 @@ describe('WorkersService', () => {
       await service.workerDisconnected('worker-1');
 
       expect(mockEventBridge.publishSafely).not.toHaveBeenCalled();
+    });
+
+    it('requeues only the jobs a rejoining worker no longer runs, trusting no malformed id', async () => {
+      // Given: a worker reporting two running jobs, one id malformed
+      (mockConfigService.get as jest.Mock).mockReturnValue(undefined);
+      (mockWorkerInstanceRepository.findOne as jest.Mock).mockResolvedValue({
+        id: 'w-existing',
+        token: 'tok-existing',
+        workspaceId: 'ws-1',
+      });
+      const running = '6f1c2f3e-8a4b-4c5d-9e6f-7a8b9c0d1e2f';
+
+      // When
+      await service.join(
+        { apiKey: 'api-key-1', token: 'tok-existing' },
+        { runningJobIds: [running, "x' OR 1=1 --"] },
+      );
+
+      // Then: one requeue, scoped to the worker, sparing the valid id only
+      const repo = mockJobsRegistryService.repo as any;
+      expect(repo.execute).toHaveBeenCalledTimes(1);
+      expect(repo.andWhere).toHaveBeenCalledWith(
+        expect.stringContaining('ANY'),
+        { running: [running] },
+      );
+    });
+
+    it('requeues every in-progress job of a worker that reports none', async () => {
+      // Given: an older worker build, which sends no list
+      (mockConfigService.get as jest.Mock).mockReturnValue(undefined);
+      (mockWorkerInstanceRepository.findOne as jest.Mock).mockResolvedValue({
+        id: 'w-existing',
+        token: 'tok-existing',
+        workspaceId: 'ws-1',
+      });
+
+      // When
+      await service.join({ apiKey: 'api-key-1', token: 'tok-existing' });
+
+      // Then: the previous behaviour, nothing spared
+      const repo = mockJobsRegistryService.repo as any;
+      expect(repo.execute).toHaveBeenCalledTimes(1);
+      expect(repo.andWhere).not.toHaveBeenCalledWith(
+        expect.stringContaining('ANY'),
+        expect.anything(),
+      );
     });
 
     it('publishes worker.rejoined on a token rejoin', async () => {
@@ -927,6 +1107,67 @@ describe('WorkersService', () => {
         }),
         expect.anything(),
       );
+    });
+  });
+
+  describe('alive', () => {
+    const now = 1_000_000_000;
+
+    beforeEach(() => {
+      jest.spyOn(Date, 'now').mockReturnValue(now);
+    });
+
+    afterEach(() => {
+      jest.restoreAllMocks();
+    });
+
+    it('records the heartbeat once lastSeenAt is older than the write interval', async () => {
+      // Given
+      (mockWorkerInstanceRepository.findOne as jest.Mock).mockResolvedValue({
+        id: 'w-1',
+        token: 'tok',
+        lastSeenAt: new Date(now - LAST_SEEN_WRITE_INTERVAL_MS),
+      });
+
+      // When
+      const worker = await service.alive({ token: 'tok' });
+
+      // Then: one read, one write, and the caller sees the new timestamp
+      expect(mockWorkerInstanceRepository.findOne).toHaveBeenCalledTimes(1);
+      expect(mockWorkerInstanceRepository.update).toHaveBeenCalledWith(
+        { id: 'w-1' },
+        { lastSeenAt: new Date(now) },
+      );
+      expect(worker.lastSeenAt).toEqual(new Date(now));
+    });
+
+    it('skips the write while lastSeenAt is recent', async () => {
+      // Given: the previous heartbeat was written 10 s ago
+      (mockWorkerInstanceRepository.findOne as jest.Mock).mockResolvedValue({
+        id: 'w-1',
+        token: 'tok',
+        lastSeenAt: new Date(now - 10_000),
+      });
+
+      // When
+      const worker = await service.alive({ token: 'tok' });
+
+      // Then
+      expect(mockWorkerInstanceRepository.update).not.toHaveBeenCalled();
+      expect(worker.id).toBe('w-1');
+    });
+
+    it('rejects an unknown token', async () => {
+      (mockWorkerInstanceRepository.findOne as jest.Mock).mockResolvedValue(null);
+
+      await expect(service.alive({ token: 'nope' })).rejects.toThrow('Invalid token');
+      expect(mockWorkerInstanceRepository.update).not.toHaveBeenCalled();
+    });
+
+    it('stays well inside the timeout the sweep uses', () => {
+      // A connected worker must never look stale to the sweep: one missed
+      // heartbeat (10 s) on top of a skipped write still lands under it.
+      expect(LAST_SEEN_WRITE_INTERVAL_MS + 10_000).toBeLessThan(WORKER_TIMEOUT);
     });
   });
 

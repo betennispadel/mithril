@@ -68,7 +68,6 @@ export const EVENT_POLICY: Record<EventName, EventPolicy> = {
   'report.exported': { persist: true, severity: 'important' },
   'report.deleted': { persist: true, severity: 'normal' },
   'job.cancelled': { persist: true, severity: 'normal' },
-  'job.secrets.released': { persist: true, severity: 'normal' },
   'workflow.created': { persist: true, severity: 'normal' },
   'workflow.updated': { persist: true, severity: 'normal' },
   'workflow.deleted': { persist: true, severity: 'important' },
@@ -93,6 +92,7 @@ export const EVENT_POLICY: Record<EventName, EventPolicy> = {
   // user-attributable actions the audit trail declared. A workflow run closing
   // is visible through `job.completed`/`job.failed` already.
   'workflow.run.started': { persist: false, severity: 'normal' },
+  'report.completed': { persist: false, severity: 'normal' },
   'workflow.run.completed': { persist: false, severity: 'normal' },
   'workflow.run.failed': { persist: false, severity: 'important' },
   'workflow.run.cancelled': { persist: false, severity: 'normal' },
@@ -138,6 +138,8 @@ export const EVENT_POLICY: Record<EventName, EventPolicy> = {
   'worker.disconnected': { persist: false, severity: 'normal' },
   'worker.timed_out': { persist: false, severity: 'normal' },
   'worker.rejoined': { persist: false, severity: 'normal' },
+  // A user revoking a worker's token is an audit action, not liveness.
+  'worker.removed': { persist: true, severity: 'important' },
   'worker.network.connected': { persist: false, severity: 'normal' },
   'worker.agent_mode.enabled': { persist: false, severity: 'normal' },
 
@@ -171,6 +173,9 @@ export const EVENT_POLICY: Record<EventName, EventPolicy> = {
   'cti.threat_detected': { persist: false, severity: 'critical' },
   'cti.investigation.completed': { persist: false, severity: 'normal' },
   'cti.monitor.triggered': { persist: false, severity: 'important' },
+  // A UI refresh hint for the conversation owner only (`OWNER_ONLY_EVENTS` in
+  // the events module); no lane subscribes to the `agent` domain.
+  'agent.http_requests.recorded': { persist: false, severity: 'normal' },
 };
 
 /** Convenience: does this event get a row in audit_events? */

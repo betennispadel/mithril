@@ -34,6 +34,7 @@ import type { AgentsMemoriesService } from '../agents.memories';
 import type { SubagentOutput } from '../shared/conversation-metadata';
 import type { AgentConversationTodo } from '../entities/agent-conversation-todo.entity';
 import type { AgentConversation } from '../entities/agent-conversation.entity';
+import type { AgentHttpRequestsService } from '../http-requests/agent-http-requests.service';
 
 export interface ToolCallOptions {
   toolCallId: string;
@@ -60,6 +61,8 @@ export interface AgentFunctionBuildContext {
   projectId?: string | null;
   /** Agent definition running the tools (a subagent's name); unset = main. */
   agentName?: string;
+  /** The subagent run (agent_subagents.id) using the tools; unset = main. */
+  subagentId?: string;
   /** Present => every gated tool goes through the guard and the approval flow. */
   approval?: ApprovalSettings;
   emitter?: EventEmitter;
@@ -125,6 +128,7 @@ export interface ToolServices {
   projectWorkflowsService: ProjectWorkflowsService;
   eventBridge: EventBridgeService;
   templatesService: TemplatesService;
+  agentHttpRequestsService: AgentHttpRequestsService;
 }
 
 export type Deps<K extends keyof ToolServices> = Pick<ToolServices, K>;

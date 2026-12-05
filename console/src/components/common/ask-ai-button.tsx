@@ -1,3 +1,4 @@
+import { useT } from '@/lib/i18n-dictionary';
 import { Button } from '@/components/ui/button';
 import { useAiChat } from '@/hooks/useAiChat';
 import { MithrandirIcon } from '@/components/icons/mithrandir-icon';
@@ -28,6 +29,7 @@ interface AskAiButtonProps
 
 export function AskAiButton({ query, onAsk, ...props }: AskAiButtonProps) {
   const askAi = useAskAi();
+  const t = useT();
   return (
     <Button
       type="button"
@@ -37,8 +39,8 @@ export function AskAiButton({ query, onAsk, ...props }: AskAiButtonProps) {
       }}
       {...props}
     >
-      <MithrandirIcon className="size-4 ring-1 ring-current/20 rounded-sm p-0.5 box-content" aria-hidden />
-      Ask Mithrandir
+      <MithrandirIcon className="size-4" aria-hidden />
+      {t('components.askAi.label')}
     </Button>
   );
 }

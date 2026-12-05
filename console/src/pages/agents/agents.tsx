@@ -26,8 +26,14 @@ import {
   useSidePanelWidth,
   type PanelLimits,
 } from '@/components/ui/side-panel-resizer';
+import {
+  NetworkLinkProvider,
+  useNetworkLink,
+} from './components/network/network-link';
+import { useConversationHttpRequests } from './components/network/use-conversation-http-requests';
 import { isSubagentActive } from './components/subagents-panel';
 import { useMediaQuery } from './components/use-media-query';
+import { useT } from '@/lib/i18n-dictionary';
 
 const SIDE_PANEL_STORAGE_KEY = 'agent-side-panel-open';
 const SIDE_PANEL_WIDTH_STORAGE_KEY = 'agent-side-panel-width';
@@ -42,6 +48,7 @@ const SIDE_PANEL_LIMITS: PanelLimits = { panelMin: 360, restMin: 420 };
 export default function AgentsChatPage() {
   const { conversationId } = useParams({ strict: false });
   const isMobile = useIsMobile();
+  const t = useT();
   const isLargeScreen = useMediaQuery('(min-width: 1024px)');
 
   const {
@@ -124,6 +131,37 @@ export default function AgentsChatPage() {
     setTimeout(() => setSelectedToolCallId(null), 2500);
   }, []);
 
+  const network = useConversationHttpRequests(conversationId, {
+    running: isStreaming,
+  });
+  // Kept with its conversation, so another chat opens unfiltered
+  const [networkFilter, setNetworkFilter] = useState<{
+    conversationId?: string;
+    toolCallId: string;
+  } | null>(null);
+  const networkToolCallId =
+    networkFilter && networkFilter.conversationId === conversationId
+      ? networkFilter.toolCallId
+      : null;
+  const setNetworkToolCallId = useCallback(
+    (toolCallId: string | null) =>
+      setNetworkFilter(toolCallId ? { conversationId, toolCallId } : null),
+    [conversationId],
+  );
+  // Each link opens the list afresh, even over a request's details
+  const [networkOpens, setNetworkOpens] = useState(0);
+  const openNetwork = useCallback(
+    (toolCallId: string) => {
+      setNetworkToolCallId(toolCallId);
+      setNetworkOpens((n) => n + 1);
+      setPanelTab('network');
+      if (isLargeScreen) setPanel(true);
+      else setSheetOpen(true);
+    },
+    [isLargeScreen, setPanel, setNetworkToolCallId],
+  );
+  const networkLink = useNetworkLink(network.requests, openNetwork);
+
   const handleOpenPanel = () => {
     // Open on a tab that has something to show (checked on click only: it
     // walks every message)
@@ -134,6 +172,7 @@ export default function AgentsChatPage() {
       messages,
       metadata: conversationMeta,
       browserScreenshots,
+      httpRequestCount: network.requests.length,
     });
     if (!panelContent[panelTab]) {
       const firstWithContent = SIDE_PANEL_TABS.find((t) => panelContent[t]);
@@ -157,6 +196,10 @@ export default function AgentsChatPage() {
       onSelectToolCall={handleSelectToolCall}
       remoteExecuteEvents={remoteExecuteEvents}
       browserScreenshots={browserScreenshots}
+      network={network}
+      networkToolCallId={networkToolCallId}
+      onNetworkToolCallChange={setNetworkToolCallId}
+      networkResetKey={networkOpens}
       className="flex-1"
     />
   );
@@ -183,52 +226,54 @@ export default function AgentsChatPage() {
             hasActivity={subagents.some(isSubagentActive)}
             agentMode={agentMode}
           />
-          <ChatConversation
-            messages={messages}
-            onSendMessage={onSendMessage}
-            onRetry={onRetry}
-            onStop={onStop}
-            isStreaming={isStreaming}
-            isLoadingMessages={isLoadingHistory}
-            streamError={streamError}
-            isRetrying={isRetrying}
-            retryAttempt={retryAttempt}
-            onDismissError={onDismissError}
-            selectedConfigId={selectedModel?.configId ?? null}
-            selectedModel={selectedModel?.model ?? null}
-            onSelectModel={onSelectModel}
-            hasSentFirstMessage={hasSentFirstMessage}
-            onLoadMore={onLoadMore}
-            hasMoreMessages={hasMoreMessages}
-            isLoadingMoreMessages={isLoadingMoreMessages}
-            agentMode={agentMode}
-            selectedWorkerId={selectedWorkerId}
-            onWorkerSelect={onWorkerSelect}
-            project={project}
-            todos={todos}
-            goal={goal}
-            // Large screens and mobile keep the plan in the side panel
-            // only; in between it also sits above the input
-            showTodoAboveInput={!isMobile && !isLargeScreen}
-            selectedToolCallId={selectedToolCallId}
-            remoteExecuteEvents={remoteExecuteEvents}
-            approvalPrompt={
-              pendingApproval && (
-                <CommandApprovalPrompt
-                  key={pendingApproval.approvalId}
-                  approval={pendingApproval}
-                  queueSize={pendingApprovalCount}
-                  isSubmitting={isDecidingApproval}
-                  onDecide={onDecideApproval}
-                />
-              )
-            }
-          />
+          <NetworkLinkProvider value={networkLink}>
+            <ChatConversation
+              messages={messages}
+              onSendMessage={onSendMessage}
+              onRetry={onRetry}
+              onStop={onStop}
+              isStreaming={isStreaming}
+              isLoadingMessages={isLoadingHistory}
+              streamError={streamError}
+              isRetrying={isRetrying}
+              retryAttempt={retryAttempt}
+              onDismissError={onDismissError}
+              selectedConfigId={selectedModel?.configId ?? null}
+              selectedModel={selectedModel?.model ?? null}
+              onSelectModel={onSelectModel}
+              hasSentFirstMessage={hasSentFirstMessage}
+              onLoadMore={onLoadMore}
+              hasMoreMessages={hasMoreMessages}
+              isLoadingMoreMessages={isLoadingMoreMessages}
+              agentMode={agentMode}
+              selectedWorkerId={selectedWorkerId}
+              onWorkerSelect={onWorkerSelect}
+              project={project}
+              todos={todos}
+              goal={goal}
+              // Large screens and mobile keep the plan in the side panel
+              // only; in between it also sits above the input
+              showTodoAboveInput={!isMobile && !isLargeScreen}
+              selectedToolCallId={selectedToolCallId}
+              remoteExecuteEvents={remoteExecuteEvents}
+              approvalPrompt={
+                pendingApproval && (
+                  <CommandApprovalPrompt
+                    key={pendingApproval.approvalId}
+                    approval={pendingApproval}
+                    queueSize={pendingApprovalCount}
+                    isSubmitting={isDecidingApproval}
+                    onDecide={onDecideApproval}
+                  />
+                )
+              }
+            />
+          </NetworkLinkProvider>
         </div>
 
         {/* Side panel — large screens only: splits the view with the chat
             (2/5 until xl, then half, until the divider is dragged) and shows
-            the plan, subagents, browser, tool calls or turn stats one tab at
+            the plan, subagents, browser, tool calls, HTTP requests or turn stats one tab at
             a time */}
         {panelOpen && (
           <>
@@ -239,7 +284,7 @@ export default function AgentsChatPage() {
               onResize={panelWidth.setWidth}
               onCommit={panelWidth.save}
               limits={SIDE_PANEL_LIMITS}
-              label="Resize side panel"
+              label={t('agents.sidePanel.resize')}
               className="hidden lg:block"
             />
             <aside
@@ -268,10 +313,9 @@ export default function AgentsChatPage() {
           className="w-full gap-0 p-0 sm:max-w-none [&>button]:hidden"
         >
           <SheetHeader className="sr-only">
-            <SheetTitle>Side panel</SheetTitle>
+            <SheetTitle>{t('agents.sidePanel.title')}</SheetTitle>
             <SheetDescription>
-              Plan, subagents, browser, tool calls and stats of this
-              conversation.
+              {t('agents.sidePanel.description')}
             </SheetDescription>
           </SheetHeader>
           {renderSidePanel(() => setSheetOpen(false))}

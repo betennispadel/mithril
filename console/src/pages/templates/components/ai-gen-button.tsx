@@ -4,20 +4,22 @@ import type { ReactNode } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { usePermission } from '@/hooks/usePermission';
+import { useT } from '@/lib/i18n-dictionary';
 
 /**
- * Opening words of the AI Studio chat: the user finishes the sentence with
+ * Opening words of the Mithrandir chat: the user finishes the sentence with
  * what the template should detect and sends it. Names the built-in skill so
  * the agent loads its template rules.
  */
 export const AI_GEN_TEMPLATE_PROMPT =
   'Use the nuclei-template-generator skill to write a Nuclei template that ';
 
-/** Opens a new AI Studio chat with the template request filled in, not sent. */
+/** Opens a new Mithrandir chat with the template request filled in, not sent. */
 export function AiGenButton({
   className,
   children,
 }: { className?: string; children?: ReactNode } = {}) {
+  const t = useT();
   const { hasPermission } = usePermission();
   if (!hasPermission('agent.read')) return null;
   return (
@@ -25,12 +27,12 @@ export function AiGenButton({
       <Link
         to="/aistudio"
         search={{ text: AI_GEN_TEMPLATE_PROMPT, autoSubmit: false }}
-        title="Write a template with Mithrandir"
+        title={t('templates.aiGen.title')}
       >
         {children ?? (
           <>
             <Sparkles className="size-4" />
-            AI gen
+            {t('templates.aiGen.label')}
           </>
         )}
       </Link>

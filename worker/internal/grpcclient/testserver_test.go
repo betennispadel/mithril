@@ -33,6 +33,7 @@ type fakeWorkersService struct {
 	registryFn     func(ctx context.Context, req *workers.BuiltinToolRegistryRequest) (*workers.BuiltinToolRegistryResponse, error)
 	subscribeFn    func(req *workers.RemoteExecuteSubscribeRequest, srv workers.WorkersService_RemoteExecuteSubscribeServer) error
 	resultStreamFn func(ctx context.Context, req *workers.RemoteExecuteResultStream) (*workers.RemoteExecuteResultAck, error)
+	egressLogsFn   func(ctx context.Context, req *workers.EgressHttpLogBatch) (*workers.EgressHttpLogAck, error)
 
 	// Recording fields
 	mu        sync.Mutex
@@ -120,12 +121,20 @@ func (f *fakeWorkersService) RemoteExecuteResult(ctx context.Context, req *worke
 	return nil, status.Error(codes.Unimplemented, "remote execute result not configured")
 }
 
+func (f *fakeWorkersService) ReportEgressHttpLogs(ctx context.Context, req *workers.EgressHttpLogBatch) (*workers.EgressHttpLogAck, error) {
+	if f.egressLogsFn != nil {
+		return f.egressLogsFn(ctx, req)
+	}
+	return nil, status.Error(codes.Unimplemented, "report egress http logs not configured")
+}
+
 // --- Hook-driven fake JobsRegistryService ---
 
 type fakeJobsRegistryService struct {
 	jobsRegistry.UnimplementedJobsRegistryServiceServer
 
 	nextFn             func(ctx context.Context, req *jobsRegistry.Worker) (*jobsRegistry.Job, error)
+	nextBatchFn        func(ctx context.Context, req *jobsRegistry.NextBatchRequest) (*jobsRegistry.JobList, error)
 	resultFn           func(ctx context.Context, req *jobsRegistry.JobResultRequest) (*jobsRegistry.JobResponse, error)
 	resultSubdomainsFn func(ctx context.Context, req *jobsRegistry.SubdomainResultRequest) (*jobsRegistry.JobResponse, error)
 	resultHttpProbeFn  func(ctx context.Context, req *jobsRegistry.HttpProbeResultRequest) (*jobsRegistry.JobResponse, error)
@@ -152,6 +161,14 @@ func (f *fakeJobsRegistryService) Next(ctx context.Context, req *jobsRegistry.Wo
 		return f.nextFn(ctx, req)
 	}
 	return nil, status.Error(codes.Unimplemented, "next not configured")
+}
+
+func (f *fakeJobsRegistryService) NextBatch(ctx context.Context, req *jobsRegistry.NextBatchRequest) (*jobsRegistry.JobList, error) {
+	f.recordMetadata(ctx)
+	if f.nextBatchFn != nil {
+		return f.nextBatchFn(ctx, req)
+	}
+	return nil, status.Error(codes.Unimplemented, "next batch not configured")
 }
 
 func (f *fakeJobsRegistryService) Result(ctx context.Context, req *jobsRegistry.JobResultRequest) (*jobsRegistry.JobResponse, error) {

@@ -1,4 +1,8 @@
-import { WORKER_TIMEOUT } from '@/common/constants/app.constants';
+import {
+  LAST_SEEN_WRITE_INTERVAL_MS,
+  WORKER_TIMEOUT,
+} from '@/common/constants/app.constants';
+import type { DefaultMessageResponseDto } from '@/common/dtos/default-message-response.dto';
 import { GetManyBaseResponseDto } from '@/common/dtos/get-many-base.dto';
 import {
   AuditOutcome,
@@ -16,8 +20,9 @@ import { ConfigService } from '@nestjs/config';
 import { RpcException } from '@nestjs/microservices';
 import { Interval } from '@nestjs/schedule';
 import { InjectRepository } from '@nestjs/typeorm';
+import { isUUID } from 'class-validator';
 import { randomUUID } from 'crypto';
-import { LessThan, Repository, SelectQueryBuilder } from 'typeorm';
+import { LessThan, Not, Raw, Repository, SelectQueryBuilder } from 'typeorm';
 import { ConnectorRegistryService } from '../connectors/connector-registry.service';
 import {
   type CatalogEvent,
@@ -58,6 +63,23 @@ export const WORKER_NAME_MAX_LENGTH = 128;
 function normalizeWorkerName(name: string | undefined): string | undefined {
   const trimmed = name?.trim();
   return trimmed ? trimmed.slice(0, WORKER_NAME_MAX_LENGTH) : undefined;
+}
+
+/**
+ * Most running job ids a rejoin takes from a worker. Far above any real
+ * concurrency; it only bounds what an untrusted list can make us process.
+ */
+export const MAX_REPORTED_RUNNING_JOBS = 10_000;
+
+/** The reported running job ids that are UUIDs, deduplicated and capped. */
+function sanitizeRunningJobIds(ids: readonly string[] | undefined): string[] {
+  if (!Array.isArray(ids)) return [];
+  const valid = new Set<string>();
+  for (const id of ids) {
+    if (valid.size >= MAX_REPORTED_RUNNING_JOBS) break;
+    if (typeof id === 'string' && isUUID(id)) valid.add(id);
+  }
+  return [...valid];
 }
 
 /**
@@ -121,26 +143,48 @@ export class WorkersService {
       throw new UnauthenticatedError('Invalid token');
     }
 
-    await this.repo.update({ token: dto.token }, { lastSeenAt: new Date() });
+    // Every connected worker heartbeats every 10 s; the sweep only needs the
+    // timestamp under WORKER_TIMEOUT, so most heartbeats write nothing.
+    const now = Date.now();
+    if (now - worker.lastSeenAt.getTime() >= LAST_SEEN_WRITE_INTERVAL_MS) {
+      worker.lastSeenAt = new Date(now);
+      await this.repo.update({ id: worker.id }, { lastSeenAt: worker.lastSeenAt });
+    }
 
-    return this.repo.findOne({ where: { token: dto.token } });
+    return worker;
   }
 
   /**
-   * Automatically removes any workers that have been offline for at least 1 minute (60 seconds)
-   * from the database. Uses hybrid approach: checks in-memory gRPC stream state first,
-   * then falls back to DB lastSeenAt timestamp.
+   * Releases jobs held by workers offline for at least 60 seconds. Workspace
+   * registrations survive an outage so their persisted tokens can resume them;
+   * ephemeral cloud workers are removed as before.
    *
    * - Worker has active gRPC stream → SKIP (connected)
    * - Worker has no stream BUT lastSeenAt not expired → SKIP (grace period)
-   * - Worker has no stream AND lastSeenAt expired → DELETE
+   * - Worker has no stream AND lastSeenAt expired → release jobs, then remove
+   *   only non-workspace registrations
    */
   @Interval(WORKER_TIMEOUT)
   async autoCleanupWorkersAndJobs() {
+    const staleSince = LessThan(new Date(Date.now() - WORKER_TIMEOUT));
+    // A retained workspace worker is revisited only while it still holds a
+    // running job, so the sweep does not touch every offline identity on
+    // every tick. The EXISTS runs on IDX_jobs_workerId_status. CAST, not
+    // `::text`: TypeORM quotes the column alias only when a space or `)`
+    // follows it.
     const staleWorkers = await this.repo.find({
-      where: {
-        lastSeenAt: LessThan(new Date(Date.now() - WORKER_TIMEOUT)),
-      },
+      where: [
+        { lastSeenAt: staleSince, scope: Not(WorkerScope.WORKSPACE) },
+        {
+          lastSeenAt: staleSince,
+          scope: WorkerScope.WORKSPACE,
+          id: Raw(
+            (id) =>
+              `EXISTS (SELECT 1 FROM jobs j WHERE j."workerId" = CAST(${id} AS text) AND j.status = :runningJobStatus)`,
+            { runningJobStatus: JobStatus.IN_PROGRESS },
+          ),
+        },
+      ],
     });
 
     for (const worker of staleWorkers) {
@@ -152,7 +196,7 @@ export class WorkersService {
       }
 
       this.logger.log(
-        `[autoCleanup] Worker ${worker.id} has no active stream and lastSeenAt expired, removing`,
+        `[autoCleanup] Worker ${worker.id} has no active stream and lastSeenAt expired, releasing jobs`,
       );
       await this.workerLeave(worker);
     }
@@ -162,12 +206,17 @@ export class WorkersService {
   }
 
   /**
-   * Removes a timed-out worker, releasing its jobs first.
+   * Releases a timed-out worker's jobs, retaining workspace join identities.
    *
    * @param worker - The worker instance to be removed.
    */
   private async workerLeave(worker: WorkerInstance) {
     await this.releaseWorkerJobs(worker.id);
+    // A workspace join key is single-use. Deleting its worker here also
+    // revokes the persisted token and makes routine restarts require pairing.
+    if (worker.scope === WorkerScope.WORKSPACE) {
+      return;
+    }
     const { affected } = await this.repo.delete(worker.id);
     // Every replica runs this sweep; only the one that removed the row
     // announces it.
@@ -177,12 +226,39 @@ export class WorkersService {
   }
 
   /**
-   * Handles a dropped gRPC alive stream: frees the worker's jobs for other
-   * workers and announces the disconnect. The row stays until
-   * {@link autoCleanupWorkersAndJobs} times it out, so a reconnect is cheap.
+   * Removes a workspace worker on a user's request: releases its running jobs
+   * and deletes the row, which revokes its token. The sweep keeps offline
+   * workspace workers, so this is the only way to revoke one. Token checks
+   * cached by `GrpcWorkerTokenGuard` see it gone within `WORKER_TOKEN_CACHE_MS`.
+   *
+   * @throws NotFoundError when the workspace has no such workspace-scoped
+   *         worker (never 403, so existence is not leaked across workspaces).
+   */
+  public async removeWorker(
+    workerId: string,
+    workspaceId: string,
+  ): Promise<DefaultMessageResponseDto> {
+    const worker = await this.repo.findOne({
+      where: { id: workerId, workspaceId, scope: WorkerScope.WORKSPACE },
+    });
+    if (!worker) {
+      throw new NotFoundError('Worker not found');
+    }
+
+    await this.releaseWorkerJobs(worker.id);
+    await this.repo.delete(worker.id);
+    return { message: 'Worker removed' };
+  }
+
+  /**
+   * Handles a dropped gRPC alive stream: announces the disconnect. The jobs
+   * stay with the worker: a stream drops on a core-api restart or a network
+   * blip while the worker keeps running them, and releasing them then had
+   * another worker run them again. A worker that comes back rejoins and
+   * reports what it still runs; one that does not is timed out by
+   * {@link autoCleanupWorkersAndJobs}, which frees its jobs.
    */
   public async workerDisconnected(workerId: string) {
-    await this.releaseWorkerJobs(workerId);
     const worker = await this.repo.findOne({ where: { id: workerId } });
     await this.publishWorkerEvent(EVENT_CATALOG.worker.disconnected, worker);
   }
@@ -740,8 +816,21 @@ export class WorkersService {
    * @param dto - The data transfer object containing the API key.
    * @returns A promise that resolves to the created worker instance.
    */
-  public async join(dto: WorkerJoinDto): Promise<WorkerInstance> {
+  public async join(
+    dto: WorkerJoinDto,
+    {
+      runningJobIds,
+    }: {
+      /**
+       * Jobs the worker still runs (gRPC `JoinRequest.running_job_ids`). On a
+       * rejoin they stay IN_PROGRESS; the worker's other IN_PROGRESS jobs go
+       * back to PENDING. Untrusted: malformed ids are dropped.
+       */
+      runningJobIds?: readonly string[];
+    } = {},
+  ): Promise<WorkerInstance> {
     const { apiKey, token, metadata, ipAddress } = dto;
+    const stillRunning = sanitizeRunningJobIds(runningJobIds);
     const runMode = this.mapRunMode(metadata?.mode);
     const name = normalizeWorkerName(metadata?.name);
     const encryptionPublicKey =
@@ -768,6 +857,7 @@ export class WorkersService {
         return this.rejoinWorker(existingWorker, ipAddress, runMode, name, {
           joinKeyId: joinKey.id,
           encryptionPublicKey,
+          stillRunning,
         });
       }
       const worker = await this.createWorkspaceWorker(
@@ -787,6 +877,7 @@ export class WorkersService {
     if (existingWorker) {
       return this.rejoinWorker(existingWorker, ipAddress, runMode, name, {
         encryptionPublicKey,
+        stillRunning,
       });
     }
 
@@ -803,15 +894,22 @@ export class WorkersService {
     throw new RpcException('Join key is invalid, expired or already used');
   }
 
-  /** Resumes `existingWorker`: reclaims its jobs and refreshes its details. */
+  /**
+   * Resumes `existingWorker`: requeues the jobs it no longer runs and
+   * refreshes its details.
+   */
   private async rejoinWorker(
     existingWorker: WorkerInstance,
     ipAddress: string | undefined,
     runMode: string | null,
     name: string | undefined,
-    extra?: { joinKeyId?: string; encryptionPublicKey?: string },
+    extra?: {
+      joinKeyId?: string;
+      encryptionPublicKey?: string;
+      stillRunning?: string[];
+    },
   ): Promise<WorkerInstance> {
-    await this.fallbackWorkerRejoin(existingWorker.id);
+    await this.fallbackWorkerRejoin(existingWorker.id, extra?.stillRunning ?? []);
     const updates: Record<string, unknown> = {};
     if (ipAddress) {
       updates.ipAddress = ipAddress;
@@ -998,18 +1096,28 @@ export class WorkersService {
   }
 
   /**
-   * Resets all IN_PROGRESS jobs assigned to a specific worker back to PENDING.
-   * Used when a worker rejoins after disconnection to reclaim pending work.
+   * Puts the IN_PROGRESS jobs of a rejoining worker back to PENDING, except
+   * those it reports still running: its session (and those jobs) survived the
+   * reconnect, and requeuing them had another worker run them again while
+   * this one's results were discarded. A worker that reports nothing (older
+   * builds send no list) gets every job requeued, as before.
    * @param workerId - The ID of the worker whose jobs should be reset.
+   * @param stillRunning - Validated job ids the worker reported.
    */
-  private async fallbackWorkerRejoin(workerId: string) {
-    await this.jobRepository
+  private async fallbackWorkerRejoin(workerId: string, stillRunning: string[]) {
+    const query = this.jobRepository
       .createQueryBuilder()
       .update()
       .set({ status: JobStatus.PENDING })
       .where('workerId = :workerId', { workerId })
-      .andWhere('status = :status', { status: JobStatus.IN_PROGRESS })
-      .execute();
+      .andWhere('status = :status', { status: JobStatus.IN_PROGRESS });
+    if (stillRunning.length > 0) {
+      // One array parameter, however long the list.
+      query.andWhere('NOT (id = ANY(:running::uuid[]))', {
+        running: stillRunning,
+      });
+    }
+    await query.execute();
   }
 
   /**

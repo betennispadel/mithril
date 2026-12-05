@@ -1,9 +1,10 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 
 import { AgentMode } from '@/modules/agents/enums/agent.enums';
 import { RemoteExecuteService } from '@/modules/remote-execute/remote-execute.service';
+import { WorkspacesService } from '@/modules/workspaces/workspaces.service';
 import { RedisService } from '@/services/redis/redis.service';
 
 import { AgentsApprovalsService, type ApprovalDecision } from '../agents.approvals';
@@ -12,6 +13,7 @@ import {
   guardApprovalMeta,
   type ToolPolicy,
 } from '../agents.guard';
+import { saveHttpLogSession } from '../http-requests/http-log-session';
 import { AgentFunction } from './agent-function';
 import { pageForModel } from './connector.tools';
 import { deniedMessage } from './helpers';
@@ -19,6 +21,8 @@ import type { AgentFunctionContext } from './types';
 
 /** stderr kept in the model's result; it is not paged like stdout */
 const STDERR_MAX_CHARS = 4 * 1024;
+
+const logger = new Logger('RemoteExecuteTools');
 
 /** The page after a browser command, for the user's Browser panel. */
 export interface BrowserScreenshotEvent {
@@ -57,6 +61,7 @@ export class RemoteExecuteTools {
     readonly guard: AgentsGuardService,
     readonly remoteExecuteService: RemoteExecuteService,
     readonly redisService: RedisService,
+    readonly workspacesService: WorkspacesService,
   ) {}
 
   /**
@@ -72,6 +77,7 @@ export class RemoteExecuteTools {
       'Output: stdout (first 8KB), stderr, exitCode, error, timedOut, truncated, totalLines.',
       'The full stdout (not stderr) is kept for 1 hour under runId: when truncated is true read it with read_tool_output(runId), filtering with pattern. Cite runId in propose_vulnerability evidence.',
       'Warning: OS-level permissions, no PTY, strict timeout.',
+      'When the env var OASM_TLS_INTERCEPTED=1 is set, HTTPS is decrypted by the worker proxy for logging: certificates, TLS version/cipher and raw request framing seen by tools come from the proxy, not the target, so do not report TLS-level findings from such a command.',
       'The user may reject a command; if so, do not retry it and propose an alternative.',
     ],
     inputSchema,
@@ -134,6 +140,13 @@ export class RemoteExecuteTools {
       );
     }
 
+    const httpLogWriter = this.httpLogSessionWriter(ctx, sessionId);
+    // Without a log session nothing stores the decrypted rows, and the
+    // command would only see the proxy's certificates; a session that fails
+    // to save turns interception off at push time.
+    const interceptTls = httpLogWriter
+      ? await this.interceptTlsFor(workspaceId)
+      : false;
     const { image, ...result } = await this.remoteExecuteService.waitForResult(
       command,
       sessionId,
@@ -144,6 +157,8 @@ export class RemoteExecuteTools {
         emitter?.emit('remote-execute-output', { toolCallId, ...event });
       },
       ctx.abortSignal,
+      httpLogWriter,
+      { interceptTls },
     );
     // A browser command comes back with the page as a JPEG: a live view
     // for the user's Browser panel, never stored nor shown to the model
@@ -174,6 +189,56 @@ export class RemoteExecuteTools {
       ...(result.stderr.length > STDERR_MAX_CHARS
         ? { stderrTruncated: true }
         : {}),
+    };
+  }
+
+  /**
+   * Interception is opt-in: when the setting cannot be read, run the command
+   * without it rather than failing the command or decrypting unasked.
+   */
+  private async interceptTlsFor(workspaceId: string): Promise<boolean> {
+    try {
+      const settings = await this.workspacesService.getAgentSettings(workspaceId);
+      return settings.httpLogTlsIntercept;
+    } catch (err) {
+      logger.warn(
+        `Agent settings of workspace ${workspaceId} not read, HTTPS interception off: ${err instanceof Error ? err.message : String(err)}`,
+      );
+      return false;
+    }
+  }
+
+  /**
+   * Records who the command runs for, so the worker's HTTP logs for this
+   * session can be stored under the conversation. Without a conversation or
+   * a user there is nobody to show them to. Logging is a side channel: a
+   * Redis failure must never stop the command. Resolves whether the session
+   * was saved.
+   */
+  private httpLogSessionWriter(
+    ctx: AgentFunctionContext,
+    sessionId: string,
+  ): ((workerId: string) => Promise<boolean>) | undefined {
+    const { conversationId, userId } = ctx;
+    if (!conversationId || !userId) return undefined;
+    return async (workerId) => {
+      try {
+        await saveHttpLogSession(this.redisService, sessionId, {
+          workspaceId: ctx.workspaceId,
+          conversationId,
+          createdBy: userId,
+          toolCallId: ctx.toolCallId || null,
+          subagentId: ctx.subagentId ?? null,
+          agentName: ctx.agentName ?? 'main',
+          workerId,
+        });
+        return true;
+      } catch (err) {
+        logger.warn(
+          `HTTP log session ${sessionId} not saved: ${err instanceof Error ? err.message : String(err)}`,
+        );
+        return false;
+      }
     };
   }
 }

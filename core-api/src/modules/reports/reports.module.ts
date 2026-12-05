@@ -1,30 +1,32 @@
 import { Module } from '@nestjs/common';
+import { BullModule } from '@nestjs/bullmq';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { BullMQName } from '@/common/enums/enum';
 import { ReportsController } from './reports.controller';
 import { Report } from './entities/report.entity';
+import { ReportSchedule } from './entities/report-schedule.entity';
+import { ReportRunner } from './report-runner';
 import { ReportsService } from './reports.service';
-import { VulnerabilityReportService } from './services/vulnerability-report.service';
-import { SummaryReportService } from './services/summary-report.service';
-import { Vulnerability } from '@/modules/vulnerabilities/entities/vulnerability.entity';
-import { Target } from '@/modules/targets/entities/target.entity';
-import { AssetService } from '@/modules/assets/entities/asset-services.entity';
-import { AssetTag } from '@/modules/assets/entities/asset-tags.entity';
-import { Workspace } from '@/modules/workspaces/entities/workspace.entity';
-import { StatisticModule } from '@/modules/statistic/statistic.module';
+import { ReportGenerateProcessor, ReportScheduleProcessor } from './report.processors';
 import { AttackSurfaceQueryModule } from '@/modules/attack-surface-query/attack-surface-query.module';
+import { ArtifactsModule } from '../artifacts/artifacts.module';
 import { StorageModule } from '../storage/storage.module';
-import { CtiReportService } from './services/cti-report.service';
 import { CtiTarget } from '@/modules/cti/entities/cti-target.entity';
 import { CtiAsset } from '@/modules/cti/entities/cti-asset.entity';
+import { CtiReportService } from './templates/builtin/query/cti-report.service';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([Report, Vulnerability, Target, AssetService, AssetTag, Workspace, CtiTarget, CtiAsset]),
-    StatisticModule,
+    TypeOrmModule.forFeature([Report, ReportSchedule, CtiTarget, CtiAsset]),
+    BullModule.registerQueue(
+      { name: BullMQName.REPORT_GENERATE, defaultJobOptions: { attempts: 1, removeOnComplete: 100, removeOnFail: 100 } },
+      { name: BullMQName.REPORT_SCHEDULE, defaultJobOptions: { attempts: 1, removeOnComplete: 100, removeOnFail: 100 } },
+    ),
     AttackSurfaceQueryModule,
+    ArtifactsModule,
     StorageModule,
   ],
   controllers: [ReportsController],
-  providers: [ReportsService, VulnerabilityReportService, SummaryReportService, CtiReportService],
+  providers: [ReportsService, ReportRunner, ReportGenerateProcessor, ReportScheduleProcessor, CtiReportService],
 })
 export class ReportsModule {}

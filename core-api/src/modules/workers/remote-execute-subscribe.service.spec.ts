@@ -130,6 +130,126 @@ describe('RemoteExecuteSubscribeService — agent worker scoping', () => {
     expect(qb.execute).not.toHaveBeenCalled();
   });
 
+  describe('interceptTls', () => {
+    it('forwards interceptTls on the no-conversation branch', async () => {
+      const seen = connect(worker('w-own', 'ws-1', WorkerScope.WORKSPACE));
+
+      await service.pushCommandWithConversation('', 'ws-1', 's1', 'id', undefined, {
+        interceptTls: true,
+      });
+
+      expect(seen[0]).toMatchObject({ sessionId: 's1', interceptTls: true });
+    });
+
+    it('forwards interceptTls on the pinned-conversation branch', async () => {
+      const seen = connect(worker('w-own', 'ws-1', WorkerScope.WORKSPACE));
+      conversationRepo.findOne.mockResolvedValue({ id: 'c1', workerId: null });
+
+      await service.pushCommandWithConversation('c1', 'ws-1', 's1', 'id', undefined, {
+        interceptTls: true,
+      });
+
+      expect(seen[0]).toMatchObject({ sessionId: 's1', interceptTls: true });
+    });
+
+    it('defaults to false when the caller passes no option', async () => {
+      const seen = connect(worker('w-own', 'ws-1', WorkerScope.WORKSPACE));
+
+      await service.pushCommandWithConversation('', 'ws-1', 's1', 'id');
+
+      expect(seen[0].interceptTls).toBe(false);
+    });
+
+    it.each([
+      ['no-conversation', ''],
+      ['conversation', 'c1'],
+    ])(
+      'sends interceptTls false when beforePush reports no log session (%s branch)',
+      async (_branch, conversationId) => {
+        const seen = connect(worker('w-own', 'ws-1', WorkerScope.WORKSPACE));
+        conversationRepo.findOne.mockResolvedValue({
+          id: 'c1',
+          workerId: null,
+        });
+
+        await service.pushCommandWithConversation(
+          conversationId,
+          'ws-1',
+          's1',
+          'id',
+          () => Promise.resolve(false),
+          { interceptTls: true },
+        );
+
+        expect(seen[0].interceptTls).toBe(false);
+      },
+    );
+
+    it('pushCommandWithSession sends interceptTls false', () => {
+      const seen = connect(worker('w-own', 'ws-1', WorkerScope.WORKSPACE));
+
+      service.pushCommandWithSession('s1', 'id', 'ws-1');
+
+      expect(seen[0].interceptTls).toBe(false);
+    });
+  });
+
+  describe('beforePush', () => {
+    it('runs with the picked worker before the command reaches it', async () => {
+      const seen = connect(worker('w-own', 'ws-1', WorkerScope.WORKSPACE));
+      conversationRepo.findOne.mockResolvedValue({ id: 'c1', workerId: null });
+      const pushedWhenCalled: number[] = [];
+      const beforePush = jest.fn(() => {
+        pushedWhenCalled.push(seen.length);
+        return Promise.resolve();
+      });
+
+      await service.pushCommandWithConversation(
+        'c1',
+        'ws-1',
+        's1',
+        'id',
+        beforePush,
+      );
+
+      expect(beforePush).toHaveBeenCalledWith('w-own');
+      expect(pushedWhenCalled).toEqual([0]);
+      expect(seen).toHaveLength(1);
+    });
+
+    it('runs on the no-conversation path too', async () => {
+      const seen = connect(worker('w-own', 'ws-1', WorkerScope.WORKSPACE));
+      const beforePush = jest.fn(() => {
+        expect(seen).toHaveLength(0);
+        return Promise.resolve();
+      });
+
+      await service.pushCommandWithConversation(
+        '',
+        'ws-1',
+        's1',
+        'id',
+        beforePush,
+      );
+
+      expect(beforePush).toHaveBeenCalledWith('w-own');
+      expect(seen).toHaveLength(1);
+    });
+
+    it('is not called when no worker can take the command', async () => {
+      conversationRepo.findOne.mockResolvedValue({ id: 'c1', workerId: null });
+      const beforePush = jest.fn();
+
+      await expect(
+        service.pushCommandWithConversation('c1', 'ws-1', 's1', 'id', beforePush),
+      ).resolves.toBeNull();
+      await expect(
+        service.pushCommandWithConversation('', 'ws-1', 's2', 'id', beforePush),
+      ).resolves.toBeNull();
+      expect(beforePush).not.toHaveBeenCalled();
+    });
+  });
+
   it('keeps an in-scope offline pin and serves this push from a fallback', async () => {
     connect(worker('w-own', 'ws-1', WorkerScope.WORKSPACE));
     conversationRepo.findOne.mockResolvedValue({
@@ -239,6 +359,23 @@ describe('RemoteExecuteSubscribeService — agent worker scoping', () => {
 
     sub.unsubscribe();
     expect(service.isAgentReady('w-own', 'ws-1')).toBe(false);
+  });
+
+  it('disconnectWorker ends the stream of a removed worker and stops serving it', () => {
+    const reg = service.registerWorker(
+      worker('w-own', 'ws-1', WorkerScope.WORKSPACE),
+    );
+    let completed = false;
+    reg.observable.subscribe({ complete: () => (completed = true) });
+
+    service.disconnectWorker('w-own');
+
+    expect(completed).toBe(true);
+    expect(service.isAgentReady('w-own', 'ws-1')).toBe(false);
+  });
+
+  it('disconnectWorker ignores a worker with no stream on this instance', () => {
+    expect(() => service.disconnectWorker('w-unknown')).not.toThrow();
   });
 
   it('fails an in-flight tool run at once when its worker disconnects', () => {

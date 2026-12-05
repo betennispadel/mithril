@@ -11,12 +11,14 @@ import React, { StrictMode, useEffect } from 'react';
 import ReactDOM from 'react-dom/client';
 import { ThemeProvider } from './components/ui/theme-provider';
 import { TooltipProvider } from './components/ui/tooltip';
+import SessionUnavailable from './components/common/session-unavailable';
 import { router } from './router';
 import './styles/index.css';
 import { AxiosError } from 'axios';
 import { toast } from 'sonner';
 import { handleServerError } from './lib/handle-server-error';
 import { removeBootSplash } from '@/lib/boot-splash';
+import { useI18nReady, t } from '@/lib/i18n-dictionary';
 import { getWorkspaceListQueryOptions } from './hooks/useWorkspaceSelector';
 import {
   refetchSession,
@@ -25,6 +27,7 @@ import {
   isVoluntaryLogout,
   resetVoluntaryLogout,
 } from './utils/authClient';
+import { isSessionLookupFailed } from './utils/session-status';
 import {
   hashWorkspaceQueryKey,
   setGlobalWorkspaceId,
@@ -57,7 +60,7 @@ const queryClient = new QueryClient({
         handleServerError(error);
         if (error instanceof AxiosError) {
           if (error.response?.status === 304) {
-            toast.error('Content not modified!');
+            toast.error(t('shell.toast.notModified'));
           }
         }
       },
@@ -109,7 +112,22 @@ persistQueryClient({
 });
 
 function AppRouter() {
-  const { data: session, isPending } = useSession();
+  const {
+    data: session,
+    error: sessionError,
+    isPending: sessionPending,
+  } = useSession();
+  const i18nReady = useI18nReady();
+  const isPending = sessionPending || !i18nReady;
+  // get-session failed (5xx, network) before any session loaded. Not the same
+  // as signed out: rendering the router now would hand it a null session and
+  // every guard would bounce to /login. Kept through a retry, which puts the
+  // store back in isPending, so the screen doesn't blink away meanwhile.
+  const [sessionLookupFailed, setSessionLookupFailed] = React.useState(false);
+  if (!sessionPending) {
+    const failed = isSessionLookupFailed(session, sessionError);
+    if (failed !== sessionLookupFailed) setSessionLookupFailed(failed);
+  }
   // Init to undefined (not session) so the first effect run is detectable:
   // on first render session is null, which would be indistinguishable from
   // a later null state. The very first run must be skipped (see effect below).
@@ -138,7 +156,7 @@ function AppRouter() {
     // /login instead of letting _authed re-render and flash through
     // /workspaces/create first.
     if (prevSession && !session) {
-      if (!isVoluntaryLogout) toast.error('Session expired!');
+      if (!isVoluntaryLogout) toast.error(t('shell.toast.sessionExpired'));
       const currentPath = router.history.location.pathname;
       if (currentPath !== '/login') {
         router.navigate({
@@ -169,6 +187,8 @@ function AppRouter() {
   // Signed out, nothing cached may survive: not another user's cache restored
   // on boot, not this user's after a logout or an expired session. The authed
   // layouts render nothing without a session, so no query refetches here.
+  // A failed lookup clears too: the retry may come back as another user
+  // (signed in from another tab), who must not see this cache.
   useEffect(() => {
     if (isPending || session) return;
     queryClient.clear();
@@ -204,6 +224,15 @@ function AppRouter() {
       clearTimeout(fallback);
     };
   }, [isPending]);
+
+  if (sessionLookupFailed && i18nReady) {
+    return (
+      <SessionUnavailable
+        retrying={sessionPending}
+        onRetry={() => void refetchSession()}
+      />
+    );
+  }
 
   // Wait for session to load before rendering the router. The HTML
   // #boot-splash covers the screen while we wait — nothing renders

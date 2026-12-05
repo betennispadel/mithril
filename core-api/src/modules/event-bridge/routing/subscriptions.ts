@@ -43,6 +43,7 @@ export const SUBSCRIPTIONS = {
     'integration',
     'cti_target',
     'cti',
+    'report',
   ],
   [EventBusGroup.Integrations]: [
     'vulnerability',

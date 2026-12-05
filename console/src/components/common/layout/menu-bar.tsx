@@ -1,3 +1,4 @@
+import { useT } from '@/lib/i18n-dictionary';
 import { Link, useLocation } from '@tanstack/react-router';
 import * as React from 'react';
 
@@ -35,33 +36,15 @@ import {
   CirclePlay,
   CloudCheck,
   Cpu,
-  Eye,
-  FileCode,
-  Fish,
   FileChartPie,
   FolderKanban,
-  Globe,
   LayoutDashboard,
-  Lock,
   Plug,
   Plus,
   Puzzle,
-  Radio,
   Server,
-  Shield,
   Sparkles,
   Target,
-  ScanSearch,
-  Search,
-  Network,
-  Crosshair,
-  Fingerprint,
-  AlertTriangle,
-  Wallet,
-  GitBranch,
-  FileText,
-  Users,
-  Bell,
 } from 'lucide-react';
 import { MithrandirIcon } from '@/components/icons/mithrandir-icon';
 import { NavUser } from '../../ui/nav-user';
@@ -74,17 +57,17 @@ import {
 } from './sidebar-styles';
 
 interface SubMenuItem {
+  /** Dictionary key or plain text; rendered through t(). */
   title: string;
   icon: React.ReactNode;
   url: string;
   isNew?: boolean;
   /** Permission key required to see this item (e.g. 'target.read'). Omit to always show. */
   permission?: string;
-  /** Platform roles required to see this item (e.g. ['admin']). Omit to always show. */
-  roles?: string[];
 }
 
 export interface NavGroup {
+  /** Dictionary key or plain text; rendered through t(). */
   title: string;
   /** Render the group without its label (title still keys the group). */
   hideTitle?: boolean;
@@ -95,23 +78,23 @@ export interface NavGroup {
 
 export const menu: NavGroup[] = [
   {
-    title: 'Overview',
+    title: 'shell.nav.overview',
     hideTitle: true,
     url: '#',
     items: [
       {
-        title: 'Dashboard',
+        title: 'shell.nav.dashboard',
         icon: <LayoutDashboard />,
         url: '/',
       },
       {
-        title: 'Mithrandir',
-        icon: <MithrandirIcon className="size-4" />,
+        title: 'shell.nav.aiStudio',
+        icon: <Sparkles />,
         url: '/aistudio',
         permission: 'agent.read',
       },
       {
-        title: 'Projects',
+        title: 'shell.nav.projects',
         icon: <FolderKanban />,
         url: '/projects',
         permission: 'project.read',
@@ -119,17 +102,17 @@ export const menu: NavGroup[] = [
     ],
   },
   {
-    title: 'Attack surface',
+    title: 'shell.nav.attackSurface',
     url: '#',
     items: [
       {
-        title: 'Targets',
+        title: 'shell.nav.targets',
         icon: <Target />,
         url: '/targets',
         permission: 'target.read',
       },
       {
-        title: 'Assets',
+        title: 'shell.nav.assets',
         icon: <CloudCheck />,
         url: '/assets',
         permission: 'asset.read',
@@ -142,135 +125,53 @@ export const menu: NavGroup[] = [
     ],
   },
   {
-    title: 'Security',
+    title: 'shell.nav.security',
     url: '#',
     items: [
       {
-        title: 'Vulnerabilities',
+        title: 'shell.nav.vulnerabilities',
         icon: <Bug />,
         url: '/vulnerabilities',
         permission: 'vulnerability.read',
       },
       {
-        title: 'Issues',
+        title: 'shell.nav.issues',
         icon: <CircleDot />,
         url: '/issues',
         permission: 'workspace.read',
       },
       {
-        title: 'Reports',
+        title: 'shell.nav.reports',
         icon: <FileChartPie />,
         url: '/reports',
         permission: 'report.read',
       },
-      {
-        title: 'SAST',
-        icon: <FileCode />,
-        url: '/sast',
-        permission: 'vulnerability.read',
-      },
-      {
-        title: 'Imperius',
-        icon: <Fish />,
-        url: '/phishing',
-        isNew: true,
-      },
     ],
   },
 
   {
-    title: 'Threat Intelligence',
+    title: 'shell.nav.management',
     url: '#',
     items: [
       {
-        title: 'Dashboard',
-        icon: <Shield />,
-        url: '/cti/dashboard',
-        isNew: true,
-        permission: 'vulnerability.read',
-      },
-      {
-        title: 'Targets',
-        icon: <Crosshair />,
-        url: '/cti',
-        isNew: true,
-        permission: 'vulnerability.read',
-      },
-      {
-        title: 'Assets',
-        icon: <Network />,
-        url: '/cti/assets',
-        isNew: true,
-        permission: 'vulnerability.read',
-      },
-      {
-        title: 'Investigations',
-        icon: <Search />,
-        url: '/cti/investigations',
-        isNew: true,
-        permission: 'vulnerability.read',
-      },
-      {
-        title: 'Findings',
-        icon: <FileText />,
-        url: '/cti/findings',
-        permission: 'vulnerability.read',
-      },
-      {
-        title: 'Actors',
-        icon: <Users />,
-        url: '/cti/actors',
-        permission: 'vulnerability.read',
-      },
-      {
-        title: 'Monitors',
-        icon: <Bell />,
-        url: '/cti/monitors',
-        permission: 'vulnerability.read',
-      },
-      {
-        title: 'Entity Graph',
-        icon: <GitBranch />,
-        url: '/cti/graph',
-        isNew: true,
-        permission: 'vulnerability.read',
-      },
-      {
-        title: 'Reports',
-        icon: <FileChartPie />,
-        url: '/cti/reports',
-        isNew: true,
-        permission: 'vulnerability.read',
-      },
-    ],
-  },
-
-  {
-    title: 'Management',
-    url: '#',
-    // roles: removed — visibility controlled by item-level permissions
-    items: [
-      {
-        title: 'Tools',
+        title: 'shell.nav.tools',
         icon: <Cpu />,
-        url: "/tools",
-        permission: "tool.read",
-        roles: ['admin'],
+        url: '/tools',
       },
       {
-        title: 'Integrations',
+        title: 'shell.nav.integrations',
         icon: <Puzzle />,
         url: '/integrations',
         permission: 'integration.read',
       },
       {
-        title: 'Workers',
+        title: 'shell.nav.workers',
         icon: <Server />,
         url: '/workers',
         permission: 'worker.read',
       },
       {
-        title: 'Jobs Registry',
+        title: 'shell.nav.jobsRegistry',
         icon: <CirclePlay />,
         url: '/jobs',
         permission: 'job.read',
@@ -309,6 +210,7 @@ export function AppSidebar({
   children,
   ...props
 }: AppSidebarProps) {
+  const t = useT();
   const location = useLocation();
   const { state, isMobile, setOpenMobile } = useSidebar();
   const { data } = useSession();
@@ -342,7 +244,7 @@ export function AppSidebar({
                   <SidebarMenuItem>
                     <SidebarMenuButton
                       asChild
-                      tooltip="Back"
+                      tooltip={t('common.back')}
                       className="h-10 items-center rounded-lg text-[15px] font-semibold hover:cursor-pointer"
                     >
                       <Link
@@ -351,7 +253,7 @@ export function AppSidebar({
                         className="flex items-center"
                       >
                         <ArrowLeft className="size-5!" />
-                        <span>Back</span>
+                        <span>{t('common.back')}</span>
                       </Link>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
@@ -361,14 +263,14 @@ export function AppSidebar({
             {!primary && title && (
               <h2 className="truncate px-2.5 pt-1 text-lg font-semibold tracking-tight text-foreground group-data-[collapsible=icon]:hidden">
                 {isBack ? (
-                  title
+                  t(title)
                 ) : (
                   <Link
                     to={backUrl}
                     onClick={() => setOpenMobile(false)}
                     className="transition-opacity hover:opacity-80"
                   >
-                    {title}
+                    {t(title)}
                   </Link>
                 )}
               </h2>
@@ -385,11 +287,11 @@ export function AppSidebar({
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <SidebarMenuButton
-                        tooltip="Create"
+                        tooltip={t('common.create')}
                         className="h-9 rounded-lg border border-border/60 px-2.5 text-[13px] font-medium hover:cursor-pointer"
                       >
                         <Plus />
-                        <span>Create</span>
+                        <span>{t('common.create')}</span>
                         <ChevronDown className="ml-auto group-data-[collapsible=icon]:hidden" />
                       </SidebarMenuButton>
                     </DropdownMenuTrigger>
@@ -403,7 +305,7 @@ export function AppSidebar({
                           onClick={() => setOpenMobile(false)}
                         >
                           <Target />
-                          Target
+                          {t('shell.create.target')}
                         </Link>
                       </DropdownMenuItem>
                       <DropdownMenuItem asChild>
@@ -412,7 +314,7 @@ export function AppSidebar({
                           onClick={() => setOpenMobile(false)}
                         >
                           <FolderKanban />
-                          Project
+                          {t('shell.create.project')}
                         </Link>
                       </DropdownMenuItem>
                       {/* Join keys require workspace.apikey on the API. */}
@@ -424,7 +326,7 @@ export function AppSidebar({
                           }}
                         >
                           <Plug />
-                          Connect worker
+                          {t('shell.create.connectWorker')}
                         </DropdownMenuItem>
                       )}
                     </DropdownMenuContent>
@@ -436,7 +338,7 @@ export function AppSidebar({
               .map((group) => ({
                 ...group,
                 items: group.items.filter(
-                  (sub) => (!sub.permission || hasPermission(sub.permission)) && (!sub.roles || sub.roles.length === 0 || (data?.user.role != null && sub.roles.includes(data.user.role))),
+                  (sub) => !sub.permission || hasPermission(sub.permission),
                 ),
               }))
               .filter(
@@ -457,7 +359,7 @@ export function AppSidebar({
                           'group-data-[collapsible=icon]:-mt-7',
                         )}
                       >
-                        {group.title}
+                        {t(group.title)}
                       </SidebarGroupLabel>
                     )}
                     <SidebarMenu className={sidebarMenuClassName}>
@@ -477,7 +379,7 @@ export function AppSidebar({
                             <SidebarMenuButton
                               asChild
                               isActive={isActive}
-                              tooltip={item.title}
+                              tooltip={t(item.title)}
                               className={cn('group', sidebarItemClassName)}
                             >
                               <Link
@@ -486,7 +388,7 @@ export function AppSidebar({
                                 className="flex w-full items-center justify-start"
                               >
                                 {item.icon}{' '}
-                                <span className="truncate">{item.title}</span>
+                                <span className="truncate">{t(item.title)}</span>
                                 {item.isNew && (
                                   <span className="ml-auto">
                                     <NewBadge />

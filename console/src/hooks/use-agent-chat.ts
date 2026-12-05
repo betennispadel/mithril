@@ -1,3 +1,4 @@
+import { t } from '@/lib/i18n-dictionary';
 import { useChat } from '@ai-sdk/react';
 import { DefaultChatTransport } from 'ai';
 import type { UIMessage } from 'ai';
@@ -107,6 +108,10 @@ class LeftConversationError extends Error {
 
 import { useLocation, useNavigate } from '@tanstack/react-router';
 import { useWorkspaceState } from '@/hooks/useWorkspaceSelector';
+import {
+  mergeHttpRequestsIntoCache,
+  type HttpRequestsPush,
+} from '@/pages/agents/components/network/use-conversation-http-requests';
 
 export interface ApprovalDecisionOptions {
   /** Approve everything else in this conversation too */
@@ -680,7 +685,7 @@ export function useAgentChat({
 
       console.error('[Chat] Error:', error);
       // Always set streamError so the auto-retry effect can evaluate it.
-      setStreamError(error.message ?? 'An error occurred while streaming');
+      setStreamError(error.message ?? t('components.aiChat.streamError'));
 
       // For permanent errors or retries exhausted, reset retry state immediately.
       if (
@@ -756,6 +761,15 @@ export function useAgentChat({
           receivedAt: Date.now(),
         };
         setBrowserScreenshots((prev) => mergeBrowserScreenshot(prev, shot));
+      }
+      if (data.type === 'data-http-requests-updated' && conversationId) {
+        // New rows of the Network tab, written straight into its query cache
+        mergeHttpRequestsIntoCache(
+          queryClient,
+          selectedWorkspaceId,
+          conversationId,
+          data.data as HttpRequestsPush,
+        );
       }
     },
   });
@@ -923,9 +937,7 @@ export function useAgentChat({
           setStreamError(null);
         } else {
           console.error('[Chat] Failed to submit approval decision', error);
-          setStreamError(
-            'Could not submit approval decision. Please try again.',
-          );
+          setStreamError(t('components.aiChat.approvalSubmitFailed'));
         }
       } finally {
         setIsDecidingApproval(false);

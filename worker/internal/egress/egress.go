@@ -2,6 +2,7 @@ package egress
 
 import (
 	"context"
+	"crypto/x509"
 	"errors"
 	"fmt"
 	"io"
@@ -28,6 +29,15 @@ type Options struct {
 	Allow       []netip.Prefix // non-public ranges the operator allows (WORKER_EGRESS_ALLOW)
 	DialTimeout time.Duration
 	Logger      Logger
+	// Runs accepts per-command tokens of agent remote commands (HTTP only).
+	// nil: only execution tokens via auth.
+	Runs *RunCredentials
+	// Recorder receives an HTTPEvent per request made with a Runs token.
+	// nil: nothing is recorded.
+	Recorder *Recorder
+	// Interceptor mints the certificates presented to runs that opted into
+	// HTTPS interception. nil: tunnels are never decrypted.
+	Interceptor LeafSource
 }
 
 // Server is the worker-local egress proxy: one listener carrying HTTP
@@ -37,6 +47,8 @@ type Options struct {
 type Server struct {
 	lis    net.Listener
 	auth   AuthFunc
+	runs   *RunCredentials
+	rec    *Recorder
 	deny   []string
 	allow  []netip.Prefix
 	dialTO time.Duration
@@ -48,6 +60,12 @@ type Server struct {
 	// field (not a direct dialRaw call) so tests can observe which resolved
 	// addresses dialVetted actually attempts.
 	dialIP func(ctx context.Context, network, addr string) (net.Conn, error)
+
+	interceptor LeafSource
+	passthrough *passthroughSet
+	// upstreamRoots verifies intercepted upstreams; nil (always, outside
+	// tests) means the system roots.
+	upstreamRoots *x509.CertPool
 }
 
 // NewServer creates the egress listener on addr (e.g. ":26277").
@@ -63,10 +81,12 @@ func NewServer(addr string, auth AuthFunc, opts Options) (*Server, error) {
 	if to == 0 {
 		to = 10 * time.Second
 	}
-	s := &Server{lis: lis, auth: auth, deny: opts.DenyHosts, allow: opts.Allow, dialTO: to, logger: opts.Logger}
+	s := &Server{lis: lis, auth: auth, runs: opts.Runs, rec: opts.Recorder, deny: opts.DenyHosts, allow: opts.Allow, dialTO: to, logger: opts.Logger}
 	s.dial = s.dialVetted
 	s.lookup = net.DefaultResolver.LookupHost
 	s.dialIP = s.dialRaw
+	s.interceptor = opts.Interceptor
+	s.passthrough = newPassthroughSet(time.Now, s.logWarning)
 	s.proxy = newHTTPProxy(s)
 	return s, nil
 }
@@ -161,6 +181,9 @@ func (s *Server) dialVetted(ctx context.Context, network, addr string) (net.Conn
 	if err != nil {
 		return nil, err
 	}
+	// dialErr stays nil only when no answer passed policy; a vetted address
+	// that fails to connect (closed/filtered port) is an upstream error, not a denial.
+	var dialErr error
 	for _, a := range addrs {
 		ip, err := netip.ParseAddr(a)
 		if err != nil || !allowedAddr(ip, s.allow) {
@@ -170,6 +193,10 @@ func (s *Server) dialVetted(ctx context.Context, network, addr string) (net.Conn
 		if err == nil {
 			return c, nil
 		}
+		dialErr = err
+	}
+	if dialErr != nil {
+		return nil, dialErr
 	}
 	return nil, &blockedError{target: addr}
 }
