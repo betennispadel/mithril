@@ -21,7 +21,7 @@ export function AiChatFab() {
       className={cn(
         'fixed bottom-6 right-6 z-50',
         'flex items-center justify-center',
-        'size-14 rounded-full shadow-lg',
+        'size-14 md:size-16 rounded-full shadow-lg',
         'bg-primary text-primary-foreground',
         'hover:bg-primary/90 hover:scale-105',
         'active:scale-95',
@@ -29,7 +29,7 @@ export function AiChatFab() {
         'cursor-pointer',
       )}
     >
-      <MithrandirIcon className="size-7" />
+      <MithrandirIcon className="size-7 md:size-9" />
     </button>
   );
 }
