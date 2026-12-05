@@ -2748,6 +2748,9 @@ export type I18nTranslations = {
         "NEW_URL_FOUND": string;
         "REPORT_GENERATED": string;
         "REPORT_FAILED": string;
+        "CTI_SCAN_COMPLETED": string;
+        "CTI_THREAT_DETECTED": string;
+        "CTI_INVESTIGATION_COMPLETED": string;
     };
     "projects": {
         "tabs.overview": string;

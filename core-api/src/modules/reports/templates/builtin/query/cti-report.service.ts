@@ -1,9 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { CtiTarget } from '../../cti/entities/cti-target.entity';
-import { CtiAsset } from '../../cti/entities/cti-asset.entity';
-import type { CtiReportData } from '../types/cti-report-data.type';
+import { CtiTarget } from '@/modules/cti/entities/cti-target.entity';
+import { CtiAsset } from '@/modules/cti/entities/cti-asset.entity';
+import type { CtiReportData } from '@/modules/reports/types/cti-report-data.type';
 
 @Injectable()
 export class CtiReportService {

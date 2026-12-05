@@ -30,7 +30,6 @@ import { BUILTIN_TEMPLATES } from './templates/registry';
 import type { ReportOptions } from './templates/shared/asq-filters';
 import type { BuiltinTemplate } from './templates/template.types';
 import { AsqSavedQueriesService } from '@/modules/attack-surface-query/asq-saved-queries.service';
-import { CtiReportService } from './templates/builtin/query/cti-report.service';
 import type { QueryScope } from '@/modules/attack-surface-query/domain/query.types';
 import { AsqError } from '@/modules/attack-surface-query/domain/query-errors';
 import { DomainError, ForbiddenError, NotFoundError } from '@/common/errors/domain.errors';
@@ -49,7 +48,7 @@ function toReportOptions(options: PreviewOptions = {}): ReportOptions {
   };
 }
 
-type BuiltinType = 'SUMMARY' | 'VULNERABILITY' | 'CTI';
+type BuiltinType = 'SUMMARY' | 'VULNERABILITY';
 
 /** Payload of a REPORT_GENERATE job: the member as they were when they asked. */
 export interface ReportJob {
@@ -91,7 +90,6 @@ export class ReportsService implements OnApplicationBootstrap {
     private readonly folders: ArtifactFoldersService,
     private readonly runner: ReportRunner,
     private readonly savedQueries: AsqSavedQueriesService,
-    private readonly ctiReportService: CtiReportService,
     private readonly workspaces: WorkspacesService,
     private readonly eventBridge: EventBridgeService,
     @InjectQueue(BullMQName.REPORT_GENERATE)
@@ -315,18 +313,12 @@ export class ReportsService implements OnApplicationBootstrap {
   async generateReport(
     scope: QueryScope,
     userId: string,
-    type: 'SUMMARY' | 'VULNERABILITY' | 'CTI' = 'SUMMARY',
+    type: 'SUMMARY' | 'VULNERABILITY' = 'SUMMARY',
     options: ReportOptions = {},
   ): Promise<{ filePath: string; fileName: string }> {
-    let pdfBuffer: Buffer;
-    if (type === 'CTI') {
-      const ctiData = await this.ctiReportService.getCtiReportData(scope.workspaceId, options) as any;
-      pdfBuffer = await this.render(BUILTIN_TEMPLATES.summary, scope, options);
-    } else if (type === 'VULNERABILITY') {
-      pdfBuffer = await this.render(BUILTIN_TEMPLATES.vulnerability, scope, options);
-    } else {
-      pdfBuffer = await this.render(BUILTIN_TEMPLATES.summary, scope, options);
-    }
+    const pdfBuffer = await (type === 'VULNERABILITY'
+      ? this.render(BUILTIN_TEMPLATES.vulnerability, scope, options)
+      : this.render(BUILTIN_TEMPLATES.summary, scope, options));
     return this.store(scope.workspaceId, userId, type, pdfBuffer);
   }
 
@@ -354,8 +346,7 @@ export class ReportsService implements OnApplicationBootstrap {
   }
 
   private validateBuiltin(type: BuiltinType, scope: QueryScope, options: ReportOptions): void {
-    if (type === 'CTI') this.runner.validate(BUILTIN_TEMPLATES.summary, scope, options);
-    else if (type === 'VULNERABILITY') this.runner.validate(BUILTIN_TEMPLATES.vulnerability, scope, options);
+    if (type === 'VULNERABILITY') this.runner.validate(BUILTIN_TEMPLATES.vulnerability, scope, options);
     else this.runner.validate(BUILTIN_TEMPLATES.summary, scope, options);
   }
 
